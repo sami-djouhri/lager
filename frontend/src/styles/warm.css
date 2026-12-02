@@ -1,0 +1,99 @@
+
+:root {
+  /* Mittelstufe zwischen Haarlinie #2A251D und Feldrahmen #6E6350, im
+     warmen Ton. Nur fuer Buchrahmen und Achsen, nie fuer Bedienelemente. */
+  --kante: #3d362b;
+
+  /* Weiche Flaechen wie successSoft/warningSoft/dangerSoft in Color.kt. */
+  --frisch-flaeche: #0f2418;
+  --bald-flaeche: #2a2408;
+  --kritisch-flaeche: #2c0f0b;
+  --abgelaufen-flaeche: #2c0f0b;
+
+  /* Konsole-Ecken wie SagantaRadienKonsole (Karte 12, Knopf und Feld 10). */
+  --radius: 12px;
+  --radius-klein: 8px;
+  --saganta-radius: 10px;
+
+  --verlauf: linear-gradient(90deg, #ffe066, #ffb000 45%, #ff7a00);
+  --leuchten: 0 0 20px -4px rgb(255 160 0 / 0.65);
+  --schrift-mono: ui-monospace, 'JetBrains Mono', 'SFMono-Regular', Menlo, monospace;
+}
+
+/* Nebel wie in den Apps: zwei schwache Lichtflecken und eine Vignette, fest
+   hinter dem Inhalt. Stehend; im Browser-Tab waere Bewegung ein Dauerlauf. */
+html, body {
+  background:
+    radial-gradient(ellipse 80% 40% at 50% -8%, rgb(255 176 0 / 0.11), transparent 70%),
+    radial-gradient(ellipse 70% 35% at 50% 110%, rgb(255 122 0 / 0.06), transparent 70%),
+    radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / 0.45)),
+    var(--papier);
+  background-attachment: fixed;
+}
+
+/* ══ Schrift ═══════════════════════════════════════════════════════════ */
+
+.page-title {
+  font-weight: 680;
+  letter-spacing: -0.03em;
+}
+
+/* Rubriken der Startseite als Beschriftung an einem Bedienfeld: Mono,
+   versal, weit. Die Gruppenkoepfe im Buch bleiben in Inter: dort steht
+   rechts eine Zusammenfassung, und Mono brach sie am Handy auf zwei Zeilen. */
+.regal-titel {
+  font-family: var(--schrift-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+}
+.expiry-group-header {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.02), transparent), var(--etikett-warm);
+}
+
+/* ══ Knoepfe: Licht nur am Hauptknopf ══════════════════════════════════ */
+
+.btn-primary {
+  background-image: var(--verlauf);
+  box-shadow: var(--leuchten);
+  letter-spacing: 0.01em;
+}
+.btn-primary:hover:not(:disabled) { filter: brightness(1.06); }
+.btn-primary:disabled { filter: saturate(0.4); box-shadow: none; }
+
+/* ══ Buch und Bereichswahl ═════════════════════════════════════════════ */
+
+/* Kein Kartenstapel (Leitsatz 4): dieselben Haarlinien, nur ein Hauch Licht
+   von oben, damit das Buch auf dem Nebel liegt statt darin zu versinken. */
+.bereichsliste {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.018), transparent 45%), var(--etikett);
+}
+
+/* Die Zahl vorn ist die Aussage der Zeile: Regalnummer in Mono. Ihre Farbe
+   bleibt beim Zustand (satz-vorbei / satz-bald in global.css). */
+.bereich-zahl {
+  font-family: var(--schrift-mono);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+
+.bereich-zeile:hover .bereich-pfeil { color: var(--griff); }
+
+/* ══ Verfallsstrahl ════════════════════════════════════════════════════ */
+
+/* Achse im Feldrahmen-Ton, HEUTE in Text-Weiss: der Bezugspunkt muss auch
+   auf dem dunkleren Grund sofort zu finden sein. */
+.verfall-strahl::before { background: var(--saganta-border-stark); }
+.verfall-heute { background: var(--tinte); }
+
+/* ══ Fussleiste ════════════════════════════════════════════════════════ */
+
+/* Glas statt Flaeche; der aktive Reiter behaelt Strich und Akzent und
+   bekommt das zweite und letzte Leuchten der Seite. */
+.bottom-nav {
+  background: rgb(var(--saganta-surface-2-rgb) / 0.86);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-top-color: var(--saganta-border);
+}
+.bottom-nav a.active::before { box-shadow: 0 0 10px 1px rgb(255 160 0 / 0.55); }
+.bottom-nav a.active .nav-icon svg { filter: drop-shadow(0 0 6px rgb(255 160 0 / 0.45)); }

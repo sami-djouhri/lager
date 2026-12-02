@@ -1,0 +1,18 @@
+# --user unit -- deploy nach ~/.config/systemd/user/lager-garantie.service
+[Unit]
+Description=Ablaufende Garantien aus dem Lager auf den Event-Bus legen (brain-bus -> ntfy)
+Documentation=file:/home/user/docker/lager/werkzeug/garantie-melden.py
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/user/docker/lager
+Environment=LAGER_URL=http://127.0.0.1:8095
+Environment=MQTT_HOST=127.0.0.1
+# Nutzer und Passwortdatei wie finanzen-warnungen.service: nur `homelab` darf
+# homelab/lager/#, ein von der ACL abgewiesener Publish wird still verworfen.
+Environment=MQTT_USER=homelab
+Environment=MQTT_PASSWORD_FILE=/home/user/docker/brain-bus/secrets/mqtt_password
+ExecStart=/usr/bin/python3 /home/user/docker/lager/werkzeug/garantie-melden.py
+TimeoutStartSec=3min
+Nice=15

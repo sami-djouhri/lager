@@ -1,0 +1,14 @@
+# --user unit -- deploy nach ~/.config/systemd/user/lager-garantie.timer
+[Unit]
+Description=Ablaufende Garantien im Lager einmal taeglich pruefen
+
+[Timer]
+# 09:00 wie frueher in Wall-E. Einmal taeglich reicht: ein Garantieende wandert
+# um einen Tag; den Abstand zwischen zwei Meldungen derselben Sache regelt der
+# Cooldown in brain-bus (lager-garantie-laeuft-ab).
+OnCalendar=*-*-* 09:00:00
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target
