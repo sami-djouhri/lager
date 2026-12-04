@@ -36,7 +36,7 @@ from app.schemas import (
     ZuruecknehmenOut,
 )
 from app.services import erkennung, fotos, medien
-from app.services.barcode import BarcodeService, angaben_aus_haendlertitel
+from app.services.barcode import BarcodeService, angaben_aus_haendlertitel, medium_aus_haendlertitel
 from app.services.laeufe import LaufService, herkunft_vorschlaege
 from app.services.plaetze import PlatzService, ortstext, protokolliere
 from app.services.sachen import isbn13, ist_strichcode
@@ -138,6 +138,10 @@ def _angaben_vorbelegen(body: EinbuchenIn, db: Session) -> EinbuchenIn:
         return body
     roh = body.haendlertitel or erkennung.haendlertitel(db, code)
     angaben = {k: v for k, v in angaben_aus_haendlertitel(roh).items() if not getattr(body, k)}
+    # Das Medium nur, wenn der Durchgang „Automatisch“ steht; eine Wahl im Lauf gewinnt.
+    medium = None if body.medium else medium_aus_haendlertitel(roh)
+    if medium:
+        angaben["medium"] = medium
     return body.model_copy(update=angaben) if angaben else body
 
 

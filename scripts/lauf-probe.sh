@@ -39,9 +39,12 @@ for teil in 0 16 32 48 64 80 96 112; do
   fi
 done
 [[ $NETZ_OK -eq 1 ]] || { echo "FEHLER: kein freies Probe-Subnetz in 10.212.250.0/24" >&2; exit 2; }
+# Ohne LAGER_RATE_LIMIT_DISABLED trifft die Probe den Deckel von 60 Anfragen je
+# Minute und IP (alle Klicks kommen von einer Adresse) und liest 429 als Befund.
 docker run -d --name "$NAME" --network "$NETZ" \
   -e DEFAULT_OWNER_SUB=probe -e EVENT_EMISSION_ENABLED=false -e OPENFOODFACTS_TIMEOUT_SEC=1 \
   -e DATABASE_URL=sqlite:////app/data/probe.db \
+  -e LAGER_RATE_LIMIT_DISABLED=1 \
   --entrypoint sh "$IMAGE" -c 'alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000' \
   >/dev/null || exit 2
 

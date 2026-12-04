@@ -197,3 +197,25 @@ def angaben_aus_haendlertitel(roh: str | None) -> dict:
     if editionen:
         aus["edition"] = ", ".join(editionen)
     return aus
+
+
+_UHD = re.compile(r"\b(?:4k|uhd|ultra[\s-]?hd)\b", re.IGNORECASE)
+_BLURAY = re.compile(r"\bblu-?ray", re.IGNORECASE)
+_DVD = re.compile(r"\bdvds?\b", re.IGNORECASE)
+
+
+def medium_aus_haendlertitel(roh: str | None) -> str | None:
+    """Das Medium, wenn der Haendlertitel es eindeutig nennt, sonst ``None``.
+
+    Ohne diese Regel wurde im Lauf mit „Automatisch“ jede Disc ohne ISBN eine
+    DVD, auch wenn der gespeicherte Haendlertitel „[Blu-ray]“ sagte; ein
+    gemischter Stapel stand danach komplett als DVD im Lager. Ein Kombipack
+    („Blu-ray + DVD“) bleibt offen, dort entscheidet weiter die Vorgabe.
+    Werte wie ``MEDIEN`` in ``frontend/src/plaetze.ts``.
+    """
+    t = roh or ""
+    if _UHD.search(t):
+        return "4K UHD"
+    if _BLURAY.search(t) and not _DVD.search(t):
+        return "Blu-ray"
+    return None

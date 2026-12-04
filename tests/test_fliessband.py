@@ -12,7 +12,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from app.services import erkennung
-from app.services.barcode import angaben_aus_haendlertitel
+from app.services.barcode import angaben_aus_haendlertitel, medium_aus_haendlertitel
 from tests.test_filme_medien import _ein, _kein_upcitemdb, katalog  # noqa: F401 - Fixtures
 
 EAN = "4000000000013"
@@ -60,6 +60,33 @@ def _platz(client, name, art, eltern=None, **mehr):
 ])
 def test_angaben_aus_dem_haendlertitel(roh, soll):
     assert angaben_aus_haendlertitel(roh) == soll
+
+
+@pytest.mark.parametrize("roh, soll", [
+    ("Nachtfalke [Blu-ray]", "Blu-ray"),
+    ("Nachtfalke Bluray FSK 12", "Blu-ray"),
+    ("Nachtfalke 4K UHD + Blu-ray", "4K UHD"),
+    ("Nachtfalke (Ultra HD Blu-ray)", "4K UHD"),
+    # Kombipack und reine DVD: nichts vorbelegen, die Vorgabe entscheidet.
+    ("Nachtfalke Blu-ray + DVD", None),
+    ("Nachtfalke (DVD, 1995)", None),
+    ("Nachtfalke", None),
+    (None, None),
+])
+def test_medium_aus_dem_haendlertitel(roh, soll):
+    assert medium_aus_haendlertitel(roh) == soll
+
+
+def test_automatisch_bucht_eine_bluray_als_bluray(client, katalog):
+    with _upc("Nachtfalke", "Nachtfalke (2 Discs) [Blu-ray]", 1995):
+        s = _ein(client, code=EAN)["sache"]
+    assert (s["medium"], s["discs"]) == ("Blu-ray", 2)
+
+
+def test_gewaehltes_medium_gewinnt_gegen_den_haendlertitel(client, katalog):
+    with _upc("Nachtfalke", "Nachtfalke [Blu-ray]", 1995):
+        s = _ein(client, code=EAN, medium="DVD")["sache"]
+    assert s["medium"] == "DVD"
 
 
 def test_scan_belegt_staffel_edition_und_discs_vor(client, katalog):

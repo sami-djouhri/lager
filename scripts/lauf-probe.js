@@ -119,7 +119,8 @@ async function bild(seite, name) {
   const name = await seite.$('.scanner-buehne .lauf-frage input.form-input');
   await name.type('Haferdrink');
   await knopf(seite, 'Einbuchen', '.scanner-buehne');
-  pruefe(await warteText(seite, 'Haferdrink eingebucht'), 'Haferdrink eingebucht, neues Produkt');
+  pruefe(await suche(seite, () => [...document.querySelectorAll('.scanner-buehne .lauf-zeile')]
+    .find((z) => z.textContent.includes('Haferdrink')) || null), 'Haferdrink eingebucht, Zeile in der Quittung');
   await tippeCode(seite, EAN);
   pruefe(await warteText(seite, 'jetzt 2 Stk'), 'zweiter Scan erhöht den Posten (ein Posten je MHD)');
   await bild(seite, '03-quittung-390');
@@ -142,7 +143,11 @@ async function bild(seite, name) {
   pruefe(zaehler.includes('2 Einträge') && zaehler.includes('1 ohne Preis'), `Zähler: ${zaehler}`);
 
   // Abschluss
-  await seite.type('input[placeholder="z. B. Kaufland"]', 'Kaufland');
+  // Laden seit Preisvergleich Stufe 1 als Kettenknopf (Logo + Name), nicht mehr als Freitext
+  const kaufland = await suche(seite, () => [...document.querySelectorAll('.laden-wahl .laden-knopf')]
+    .find((k) => k.textContent.trim() === 'Kaufland') || null);
+  if (!kaufland) throw new Error('Kettenknopf „Kaufland“ nicht gefunden');
+  await kaufland.click();
   await seite.type('input[placeholder="z. B. 47,80"]', '12,50');
   await bild(seite, '04-abschluss-390');
   await knopf(seite, 'Einkauf speichern und Lauf beenden');
@@ -190,7 +195,8 @@ async function bild(seite, name) {
   await tippeCode(seite, 'S-0001');
   pruefe(await warteText(seite, 'ist schon im Bestand'), 'eigenes Etikett: kein Zugang');
   await tippeCode(seite, kk);
-  pruefe(await warteText(seite, 'Platz-Etikett'), 'Platz-Etikett im Einbuch-Lauf abgewiesen');
+  // Seit 0b8a0d5 setzt ein Fach-Etikett im Lauf das Ziel (wie die App), statt abgewiesen zu werden
+  pruefe(await warteText(seite, `Ziel: ${kk}`), 'Fach-Etikett im Einbuch-Lauf setzt das Ziel');
   await knopf(seite, 'Fertig', '.scanner-buehne');
   await seite.type('input[placeholder="z. B. 47,80"]', '19,98');
   await knopf(seite, 'Einkauf speichern und Lauf beenden');
@@ -285,13 +291,23 @@ async function bild(seite, name) {
   await seite.type('.inline-form input[inputmode="decimal"]', '7,50');
   await bild(seite, '08b-abgang-390');
   await knopf(seite, 'Als verkauft buchen', '.inline-form');
-  pruefe(await warteText(seite, 'Abgegangen (1)'), 'S-0002 steht unter Abgegangen');
+  // innerText folgt text-transform (die Ueberschrift steht in Versalien), darum textContent
+  pruefe(await suche(seite, () => [...document.querySelectorAll('details.abgaenge > summary')]
+    .find((x) => x.textContent.trim() === 'Abgegangen (1)') || null), 'S-0002 steht unter Abgegangen');
   pruefe(!(await seite.$('#S-0002')), 'S-0002 nicht mehr in der Liste');
   const weg2 = (await api(seite, 'GET', '/electronics?limit=50&abgegangen=true')).json.items;
   pruefe(weg2.length === 1 && weg2[0].erloes === 7.5 && weg2[0].abgang === 'verkauft',
     `Abgang mit Erlös 7,50 (${weg2[0] && weg2[0].erloes})`);
-  await seite.click('details.abgaenge > summary');
-  await knopf(seite, 'Zurücknehmen', 'details.abgaenge');
+  // details.abgaenge gibt es zweimal (davor „Ausgaben und Erlöse“): ueber die Ueberschrift waehlen
+  const zurueck = await suche(seite, () => {
+    const d = [...document.querySelectorAll('details.abgaenge')]
+      .find((x) => x.querySelector('summary')?.textContent.startsWith('Abgegangen'));
+    if (!d) return null;
+    d.open = true;
+    return [...d.querySelectorAll('button')].find((k) => k.textContent.trim() === 'Zurücknehmen') || null;
+  });
+  if (!zurueck) throw new Error('Knopf „Zurücknehmen“ unter Abgegangen nicht gefunden');
+  await zurueck.click();
   pruefe(await suche(seite, () => document.getElementById('S-0002')), 'S-0002 nach dem Zurücknehmen wieder da');
   await seite.goto(`${BASIS}/`, { waitUntil: 'networkidle0' });
   pruefe(await warteText(seite, '1 Stück ist vermisst'), 'Startseite nennt das vermisste Stück');
@@ -316,13 +332,11 @@ async function bild(seite, name) {
     pruefe(breit <= 390, `${pfad}: kein waagerechter Überlauf (${breit} px)`);
   }
 
-  // Eine Abweisung loest die Probe absichtlich aus (Platz-Etikett im
-  // Einbuch-Lauf) und prueft sie oben. Der Browser meldet sie als
-  // Konsolenfehler; genau diese ist deshalb erwartet, eine zweite waere ein
-  // Befund. (Bis Stufe 5 war es auch „Sache ohne Grund", das ist jetzt eine
-  // Rueckfrage.)
+  // Keine Abweisung ist erwartet: das Platz-Etikett im Einbuch-Lauf war bis
+  // 0b8a0d5 die eine absichtliche 422, seitdem setzt es das Ziel. (Bis Stufe 5
+  // war es auch „Sache ohne Grund", das ist jetzt eine Rueckfrage.)
   const abgewiesen = fehler.filter((f) => f.includes('status of 422'));
-  pruefe(abgewiesen.length === 1, `genau die eine erwartete Abweisung (${abgewiesen.length})`);
+  pruefe(abgewiesen.length === 0, `keine Abweisung (${abgewiesen.length})`);
   for (const f of fehler.filter((x) => !x.includes('status of 422'))) befunde.push(f);
   const unerwartet = fehler.filter((x) => !x.includes('status of 422'));
   console.log(unerwartet.length ? `Skriptfehler:\n  ${unerwartet.join('\n  ')}` : 'Keine Skriptfehler.');
