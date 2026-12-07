@@ -1,0 +1,1841 @@
+
+/* Farben und Schrift: erzeugt aus saganta/packages/design-tokens/src/theme.css
+   (saganta/scripts/nachtstudie-erzeugen.py), nie von Hand aendern. */
+@import './nachtstudie.css';
+@import './saganta-bausteine.css';
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(../fonts/inter-latin-ext-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(../fonts/inter-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+:root {
+  color-scheme: dark;
+
+  --papier: var(--saganta-surface);        /* SagantaDarkBg, Seitengrund */
+  --papier-tief: var(--saganta-surface-sunken);   /* SagantaDarkSurfaceSunken, Balkenspur, Ladeflaeche */
+  --etikett: var(--saganta-surface-2);       /* SagantaDarkSurface, Zeilen und Karten */
+  --etikett-warm: var(--saganta-surface-hover);  /* SagantaDarkSurfaceHover, Rubrikkopf, Hover */
+  /* Rahmen um ein Buch: zwischen Haarlinie (--saganta-border) und Feldrahmen
+     (--saganta-border-stark). theme.css kennt diese Mittelstufe nicht; in der
+     APK heisst sie borderStrong. Fuer Bedienelemente nie benutzen (1,6:1). */
+  --kante: #463c2c;
+  --kante-fein: var(--saganta-border);    /* SagantaDarkBorder, Haarlinie zwischen Zeilen */
+  /* Feldrahmen brauchen 3:1 (WCAG 1.4.11), die Rahmen oben liegen darunter.
+     Gleicher Wert wie `--dunkel-border-stark` im Web. */
+  --kante-feld: var(--saganta-border-stark);
+  --tinte: var(--saganta-text);         /* SagantaDarkTextPrimary, 14,7:1 */
+  --tinte-matt: var(--saganta-muted);    /* SagantaDarkTextSecondary, 6,3:1 */
+  --tinte-still: var(--saganta-text-dim);   /* SagantaDarkTextDim, 5,0:1 */
+
+  /* Die Verfallsskala ueber die Bedeutungsfarben des Kerns, wie in der APK.
+     Kritisch und abgelaufen teilen die Farbe; was sie trennt, ist die
+     Position auf dem Strahl und der Text daneben. */
+  --frisch: var(--saganta-erfolg);          /* SagantaDarkSuccess */
+  --frisch-flaeche: #1e2b25;  /* SagantaDarkSuccessSoft */
+  --bald: var(--saganta-warnung);            /* SagantaDarkWarning, Gold, nicht Messing */
+  --bald-flaeche: #2e2a15;    /* SagantaDarkWarningSoft */
+  --kritisch: var(--saganta-fehler);        /* SagantaDarkDanger */
+  --kritisch-flaeche: #301c1b;
+  --abgelaufen: var(--saganta-fehler);      /* SagantaDarkDanger */
+  --abgelaufen-flaeche: #301c1b; /* SagantaDarkDangerSoft */
+
+  /* Messing traegt die Bedienung. */
+  --griff: var(--saganta-akzent);         /* SagantaDarkAccent, 7,9:1 auf Grund */
+  --griff-hell: var(--saganta-akzent-stark);    /* SagantaDarkAccentHover */
+  --griff-saum: rgb(var(--saganta-akzent-rgb) / .22);
+  --auf-griff: var(--saganta-auf-messing);     /* SagantaDarkAccentForeground, 7,6:1 */
+
+  --schatten: 0 6px 20px rgba(0, 0, 0, .45);
+
+  --color-text: var(--tinte);
+  --color-text-secondary: var(--tinte-matt);
+  --color-border: var(--kante-fein);
+  --color-success: var(--frisch);
+  --color-success-light: var(--frisch-flaeche);
+  --color-warning: var(--bald);
+  --color-warning-light: var(--bald-flaeche);
+  --color-danger: var(--abgelaufen);
+  --color-danger-light: var(--abgelaufen-flaeche);
+  --color-info: var(--saganta-info);    /* SagantaDarkInfo */
+
+  --radius: 10px;
+  --radius-klein: 6px;
+  --kopf-hoehe: 58px;
+  --nav-hoehe: 60px;
+  --sicher-unten: env(safe-area-inset-bottom, 0px);
+  --zeit-schnell: .14s ease;
+  --zeit: .2s ease;
+
+  --schrift: var(--saganta-schrift);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+
+body {
+  font-family: var(--schrift);
+  background: var(--papier);
+  color: var(--tinte);
+  line-height: 1.5;
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root { display: flex; flex-direction: column; min-height: 100dvh; }
+
+/* Tastaturweg sichtbar halten. Ein Bestand wird oft am Laptop gepflegt. */
+:focus-visible {
+  outline: 2px solid var(--griff);
+  outline-offset: 2px;
+  border-radius: var(--radius-klein);
+}
+
+/* Zahlen stehen in Spalten: Tabellenziffern ueberall, wie in der APK. */
+body { font-feature-settings: 'tnum', 'cv11'; }
+
+/* ══ Seitenraster ══════════════════════════════════════════════════════
+   Handy: eine Spalte, dicht. Ab 900 px zwei Spalten, weil die Ansicht
+   vorher auf 600 px festgenagelt war und am Laptop zwei Drittel der
+   Flaeche leer liess. */
+
+/* Lesebreite als Standard. Vorher lief die Seite bis 1180 px, und auf einem
+   Laptop stand der Produktname dann am linken Rand, der Knopf am rechten,
+   und dazwischen 700 px nichts. Nur das Dashboard braucht mehr, weil es
+   zwei Spalten fuehrt, und nimmt sie sich ueber `page-breit`. */
+.page {
+  flex: 1;
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 22px 18px calc(var(--nav-hoehe) + var(--sicher-unten) + 24px);
+}
+
+.page-breit { max-width: 1180px; }
+
+.page-title {
+  font-size: var(--saganta-text-titel);
+  font-weight: 600;
+  letter-spacing: -.02em;
+  line-height: 1.15;
+  margin-bottom: 18px;
+  color: var(--tinte);
+}
+
+.buch {
+  display: grid;
+  gap: 22px;
+}
+
+/* Zwei Spalten nur, wenn die zweite auch etwas traegt. Die erste Fassung
+   teilte immer, und wenn nichts nachzubestellen war, stand rechts eine
+   Handvoll Zahlen neben achthundert Pixeln Leere. Die Klasse setzt die
+   Seite selbst, je nachdem ob es eine Nachbestellliste gibt. */
+@media (min-width: 900px) {
+  .buch.zweispaltig {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 22px 30px;
+    align-items: start;
+  }
+  .buch.zweispaltig > .spalte-voll { grid-column: 1 / -1; }
+}
+
+/* ══ Fussnavigation ════════════════════════════════════════════════════ */
+
+.bottom-nav {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: calc(var(--nav-hoehe) + var(--sicher-unten));
+  padding-bottom: var(--sicher-unten);
+  background: var(--etikett);
+  border-top: 1px solid var(--kante);
+  display: flex;
+  align-items: stretch;
+  justify-content: space-around;
+  z-index: 100;
+  /* Am Laptop stand „Bereiche" ganz links und „Einkauf" 1100 px weiter
+     rechts. Die Reiter bleiben auf der Lesebreite der Seite (820 px). */
+  padding-inline: max(0px, calc((100vw - 820px) / 2));
+}
+
+.bottom-nav a {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  text-decoration: none;
+  color: var(--tinte-still);
+  font-size: var(--saganta-text-klein);
+  font-weight: 500;
+  letter-spacing: .01em;
+  transition: color var(--zeit);
+  position: relative;
+  min-width: 0;
+}
+
+.bottom-nav a:hover { color: var(--tinte-matt); }
+
+.bottom-nav a.active { color: var(--griff); font-weight: 600; }
+
+/* Der aktive Reiter traegt Messing und einen Strich oben, keine Flaeche:
+   das Blatt bleibt ruhig, und der Strich ueberlebt Farbenblindheit. */
+.bottom-nav a.active::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 26px; height: 2px;
+  background: var(--griff);
+}
+
+.nav-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px; height: 22px;
+}
+
+.nav-icon svg { width: 20px; height: 20px; }
+
+/* ══ Handgriffe ════════════════════════════════════════════════════════ */
+
+/* Knoepfe: `.btn` mit `.btn-primary`, `.btn-secondary`, `.btn-danger`,
+   `.btn-sm`, `.btn-block` aus saganta-bausteine.css. Hier nur, was das Lager
+   darueber hinaus braucht. */
+.btn-lg { min-height: 52px; padding: 0 var(--saganta-abstand-5); font-size: var(--saganta-text-basis); }
+
+/* Symbol im Knopf: eine Spur kleiner als die Zeilenhoehe, damit es neben
+   der Schrift sitzt statt sie zu ueberragen. */
+.knopf-icon { width: 16px; height: 16px; flex-shrink: 0; }
+
+
+/* ══ Schnellzugriff ════════════════════════════════════════════════════
+   Drei Tueren nebeneinander. Vorher waren es Karten mit Schatten; hier
+   reicht ein Rahmen, weil sie ohnehin ganz oben stehen. */
+
+.quick-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.quick-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 8px;
+  background: var(--etikett);
+  border: 1px solid var(--kante);
+  border-radius: var(--radius);
+  text-decoration: none;
+  color: var(--tinte);
+  font-size: var(--saganta-text-fein);
+  font-weight: 600;
+  transition: border-color var(--zeit), background var(--zeit);
+}
+
+.quick-action:hover { border-color: var(--tinte-still); background: var(--etikett-warm); }
+
+.action-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px; height: 24px;
+  color: var(--tinte-matt);
+}
+
+.action-icon svg { width: 22px; height: 22px; }
+
+/* ══ Kennzahlen ════════════════════════════════════════════════════════
+   Drei Zahlen in einer Zeile, durch Striche getrennt statt in Kaesten.
+   Sie sind Beiwerk, kein Hauptdarsteller: was zaehlt, steht darunter. */
+
+.summary-tiles {
+  display: flex;
+  background: var(--etikett);
+  border: 1px solid var(--kante);
+  border-radius: var(--radius);
+  margin-bottom: 22px;
+  overflow: hidden;
+}
+
+.summary-tile {
+  flex: 1;
+  padding: 12px 10px;
+  text-align: center;
+  border-right: 1px solid var(--kante-fein);
+}
+
+.summary-tile:last-child { border-right: 0; }
+
+/* Im Buch-Raster sorgt der Rasterabstand fuer Luft; der eigene Rand kam
+   obendrauf und liess unter den Kennzahlen 44 px Leere. */
+.buch .summary-tiles:last-child,
+.buch .quick-actions:last-child { margin-bottom: 0; }
+
+.tile-value {
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  color: var(--tinte);
+}
+
+.tile-label {
+  font-size: var(--saganta-text-klein);
+  font-weight: 500;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--tinte-still);
+  margin-top: 3px;
+}
+
+/* ══ Rubriken im Buch ══════════════════════════════════════════════════ */
+
+.expiry-section { display: grid; gap: 20px; }
+
+.expiry-group {
+  background: var(--etikett);
+  border: 1px solid var(--kante);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.expiry-group-header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--etikett-warm);
+  border-bottom: 1px solid var(--kante);
+  font-size: var(--saganta-text-klein);
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--tinte);
+}
+
+/* Der Nachsatz traegt den Extremwert, nicht nur die Anzahl: "aeltester seit
+   34 Tagen" sagt, ob es eilt. Eine Stueckzahl allein sagt das nie. */
+.gruppe-nachsatz {
+  font-size: var(--saganta-text-klein);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--tinte-still);
+  margin-left: auto;
+}
+
+.expiry-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  transform: translateY(-1px);
+}
+
+.expiry-dot.rot { background: var(--abgelaufen); }
+.expiry-dot.gelb { background: var(--bald); }
+.expiry-dot.gruen { background: var(--frisch); }
+
+/* ══ Die Bestandszeile ═════════════════════════════════════════════════ */
+
+.expiry-item,
+.low-stock-item,
+.product-item,
+.stock-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--kante-fein);
+  background: var(--etikett);
+  text-decoration: none;
+  color: inherit;
+}
+
+.expiry-item:last-child,
+.low-stock-item:last-child,
+.product-item:last-child,
+.stock-card:last-child { border-bottom: 0; }
+
+.expiry-item:hover,
+.low-stock-item:hover,
+.product-item:hover,
+.stock-card:hover { background: var(--etikett-warm); }
+
+.expiry-item-info,
+.low-stock-item-info,
+.product-item-info,
+.stock-card-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.expiry-item-name,
+.low-stock-item-name,
+.product-item-name,
+.stock-card-name {
+  font-size: var(--saganta-text-basis);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--tinte);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.expiry-item-detail,
+.low-stock-item-detail,
+.product-item-meta,
+.stock-card-meta {
+  font-size: var(--saganta-text-klein);
+  font-weight: 400;
+  color: var(--tinte-matt);
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  line-height: 1.35;
+}
+
+.stock-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* ══ Mehrfachauswahl im Bestand ════════════════════════════════════════
+   Im Auswahlmodus ist die ganze Karte der Schalter (grosse Trefferflaeche
+   am Telefon); die Leiste unten sitzt ueber der Navigation. */
+
+.stock-card-waehlbar {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--kante-fein);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stock-card-waehlbar.gewaehlt,
+.stock-card-waehlbar.gewaehlt:hover {
+  background: var(--etikett-warm);
+  box-shadow: inset 3px 0 0 var(--griff);
+}
+
+.stock-card-haken {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  accent-color: var(--griff);
+  pointer-events: none;
+}
+
+.auswahl-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.auswahl-kopf .auswahl-ende { margin-left: auto; }
+
+.page-mit-leiste {
+  padding-bottom: calc(var(--nav-hoehe) + var(--sicher-unten) + 150px);
+}
+
+.auswahl-leiste {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--nav-hoehe) + var(--sicher-unten) + 10px);
+  width: min(560px, calc(100vw - 20px));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--etikett);
+  border: 1px solid var(--kante);
+  border-radius: var(--radius);
+  box-shadow: var(--schatten);
+  z-index: 95;
+}
+
+.auswahl-leiste-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.auswahl-zahl {
+  font-size: var(--saganta-text-mittel);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ══ Der Verfallsstrahl ════════════════════════════════════════════════
+   Das Kennzeichen dieses Dienstes.
+   Ein kurzer Strahl mit einem Strich fuer HEUTE. Der Punkt sitzt links
+   davon, wenn die Haltbarkeit vorbei ist, und rechts, wenn sie aussteht.
+   Der Abstand ist die Aussage: 2 Tage sehen anders aus als 34.
+   Der Text daneben nennt die Zahl fuer alle, die genau lesen wollen. */
+
+.verfall {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.verfall-strahl {
+  position: relative;
+  width: 74px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+/* Die Achse selbst. */
+.verfall-strahl::before {
+  content: '';
+  position: absolute;
+  top: 50%; left: 0; right: 0;
+  height: 1px;
+  background: var(--kante);
+  transform: translateY(-50%);
+}
+
+/* HEUTE. Sitzt bei 38 Prozent, nicht in der Mitte: nach hinten reicht die
+   Skala weiter (Haltbarkeiten von Monaten), nach vorn selten weit.
+   Kraeftiger als die Achse, sonst ist der Bezugspunkt nicht zu finden. */
+.verfall-heute {
+  position: absolute;
+  top: 0; bottom: 0;
+  left: 38%;
+  width: 1px;
+  background: var(--tinte-matt);
+}
+
+.verfall-punkt {
+  position: absolute;
+  top: 50%;
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid var(--etikett);
+}
+
+.verfall-punkt.abgelaufen { background: var(--abgelaufen); }
+.verfall-punkt.kritisch { background: var(--kritisch); }
+.verfall-punkt.bald { background: var(--bald); }
+.verfall-punkt.ok { background: var(--frisch); }
+
+/* Kein MHD hinterlegt: ein hohler Ring, kein gefuellter Punkt. Form
+   unterscheidet "unbekannt" von "haltbar" auch ohne Farbe. */
+.verfall-punkt.unbekannt {
+  background: var(--papier);
+  border: 1.5px solid var(--tinte-still);
+  left: 38%;
+}
+
+.verfall-text {
+  font-size: var(--saganta-text-klein);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  min-width: 58px;
+  text-align: right;
+}
+
+.verfall-text.abgelaufen { color: var(--abgelaufen); }
+.verfall-text.kritisch { color: var(--kritisch); }
+.verfall-text.bald { color: var(--bald); }
+.verfall-text.ok { color: var(--tinte-matt); }
+.verfall-text.unbekannt { color: var(--tinte-still); font-weight: 500; }
+
+/* Das alte Schild. Bleibt fuer Stellen, an denen kein Strahl passt
+   (enge Listen, Produktzeilen), aber ohne Flaeche: nur Schrift in der
+   Farbe des Zustands. Zwanzig gefuellte Schilder untereinander waren
+   der Grund fuer den Umbau. */
+.expiry-badge {
+  font-size: var(--saganta-text-klein);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.expiry-badge.abgelaufen { color: var(--abgelaufen); }
+.expiry-badge.kritisch { color: var(--kritisch); }
+.expiry-badge.bald { color: var(--bald); }
+.expiry-badge.ok { color: var(--tinte-still); font-weight: 500; }
+
+/* ══ Nachbestellen ═════════════════════════════════════════════════════
+   Der Balken links zeigt die Luecke: leer ist etwas anderes als knapp. */
+
+.low-stock-section {
+  background: var(--etikett);
+  border: 1px solid var(--kante);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 22px;
+}
+
+.low-stock-item { border-left: 3px solid var(--bald); }
+.low-stock-item.leer { border-left-color: var(--abgelaufen); }
+
+/* ══ Karten und Rubriken ═══════════════════════════════════════════════ */
+
+.card {
+  background: var(--etikett);
+  border: 1px solid var(--kante);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--kante-fein);
+}
+
+.card-row:last-child { border-bottom: 0; }
+
+/* ══ Formulare ═════════════════════════════════════════════════════════ */
+
+.form-group { margin-bottom: 16px; }
+
+.form-label {
+  display: block;
+  font-size: var(--saganta-text-klein);
+  font-weight: 600;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+  color: var(--tinte-matt);
+  margin-bottom: 6px;
+}
+
+.form-input,
+.form-select {
+  width: 100%;
+  font-family: var(--schrift);
+  font-size: var(--saganta-text-basis);
+  color: var(--tinte);
+  background: var(--papier-tief);
+  border: 1px solid var(--kante-feld);
+  border-radius: var(--radius);
+  padding: 12px 12px;
+  min-height: 44px;
+  transition: border-color var(--zeit), box-shadow var(--zeit);
+}
+
+.form-input:focus,
+.form-select:focus {
+  outline: none;
+  border-color: var(--griff);
+  box-shadow: 0 0 0 3px var(--griff-saum);
+}
+
+.form-input::placeholder { color: var(--tinte-still); }
+
+.form-select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23a69b8a' stroke-width='1.6'%3E%3Cpath d='M4 6.5L8 10.5L12 6.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  background-size: 16px;
+  padding-right: 36px;
+}
+
+.inline-form {
+  background: var(--etikett);
+  border: 1px solid var(--kante);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.inline-form-title {
+  font-size: var(--saganta-text-basis);
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.inline-form-actions { display: flex; gap: 8px; margin-top: 16px; }
+
+.quantity-row { display: flex; gap: 8px; align-items: flex-end; }
+
+.pack-sizes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+.pack-size-btn,
+.reason-btn,
+.chip,
+.tab,
+.filter-chips button {
+  font-family: var(--schrift);
+  font-size: var(--saganta-text-fein);
+  font-weight: 500;
+  padding: 8px 12px;
+  min-height: 34px;
+  background: var(--etikett);
+  color: var(--tinte-matt);
+  border: 1px solid var(--kante);
+  border-radius: 100px;
+  cursor: pointer;
+  transition: all var(--zeit);
+  white-space: nowrap;
+}
+
+.pack-size-btn:hover,
+.reason-btn:hover,
+.chip:hover,
+.tab:hover { border-color: var(--tinte-still); color: var(--tinte); }
+
+.pack-size-btn.active,
+.reason-btn.active,
+.chip.active,
+.tab.active {
+  background: var(--griff);
+  border-color: var(--griff);
+  color: var(--auf-griff);
+  font-weight: 600;
+}
+
+.reason-selector { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.filter-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 3px;
+  margin-bottom: 16px;
+  scrollbar-width: none;
+}
+
+.filter-chips::-webkit-scrollbar { display: none; }
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar { display: none; }
+
+/* ══ Barcode und Scanner ═══════════════════════════════════════════════ */
+
+.barcode-input { margin-bottom: 16px; }
+
+.barcode-buttons { display: flex; gap: 8px; }
+
+.barcode-manual { margin-top: 12px; }
+
+.barcode-manual-row { display: flex; gap: 8px; }
+
+.barcode-camera,
+.scanner-wrapper {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #000;
+  margin-bottom: 12px;
+}
+
+.barcode-camera video,
+.scanner-wrapper video { width: 100%; display: block; }
+
+.barcode-looking {
+  text-align: center;
+  font-size: var(--saganta-text-fein);
+  color: var(--tinte-matt);
+  padding: 8px;
+}
+
+.scanner-result {
+  background: var(--frisch-flaeche);
+  border: 1px solid var(--frisch);
+  border-radius: var(--radius);
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.scanner-result-name {
+  font-weight: 600;
+  font-size: var(--saganta-text-basis);
+}
+
+.scanner-result-detail {
+  font-size: var(--saganta-text-fein);
+  color: var(--tinte-matt);
+  margin-top: 2px;
+}
+
+.scanner-actions { display: flex; gap: 8px; }
+
+/* ══ Vorschlagsliste ═══════════════════════════════════════════════════ */
+
+.autocomplete { position: relative; }
+
+.autocomplete-list {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 0; right: 0;
+  background: var(--etikett);
+  border: 1px solid var(--kante);
+  border-radius: var(--radius);
+  box-shadow: var(--schatten);
+  max-height: 260px;
+  overflow-y: auto;
+  z-index: 50;
+}
+
+.autocomplete-item {
+  padding: 10px 12px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--kante-fein);
+}
+
+.autocomplete-item:last-child { border-bottom: 0; }
+.autocomplete-item:hover { background: var(--etikett-warm); }
+
+.autocomplete-item-sub {
+  font-size: var(--saganta-text-klein);
+  color: var(--tinte-still);
+  margin-top: 1px;
+}
+
+/* ══ Balken in der Statistik ═══════════════════════════════════════════ */
+
+.stat-bar-container { margin-bottom: 12px; }
+
+.stat-bar-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.stat-bar-label-name {
+  font-size: var(--saganta-text-mittel);
+  font-weight: 500;
+}
+
+.stat-bar-label-value {
+  white-space: nowrap;
+  font-size: var(--saganta-text-fein);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--tinte-matt);
+}
+
+.stat-bar-track {
+  height: 7px;
+  background: var(--papier-tief);
+  border-radius: 100px;
+  overflow: hidden;
+}
+
+.stat-bar-fill {
+  height: 100%;
+  background: var(--griff);
+  border-radius: 100px;
+  transition: width .45s cubic-bezier(.4, 0, .2, 1);
+}
+
+/* ══ Schwebender Knopf ═════════════════════════════════════════════════ */
+
+.fab {
+  position: fixed;
+  right: 18px;
+  bottom: calc(var(--nav-hoehe) + var(--sicher-unten) + 18px);
+  width: 52px; height: 52px;
+  border-radius: 50%;
+  background: var(--griff);
+  color: var(--auf-griff);
+  border: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  cursor: pointer;
+  box-shadow: var(--schatten);
+  z-index: 90;
+  transition: background var(--zeit);
+}
+
+.fab:hover { background: var(--griff-hell); }
+
+/* ══ Dialog ════════════════════════════════════════════════════════════ */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .6);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 200;
+  padding: 0;
+}
+
+@media (min-width: 640px) {
+  .modal-overlay { align-items: center; padding: 20px; }
+}
+
+.modal {
+  background: var(--etikett);
+  border-radius: var(--radius) var(--radius) 0 0;
+  width: 100%;
+  max-width: 520px;
+  max-height: 88dvh;
+  overflow-y: auto;
+  padding-bottom: var(--sicher-unten);
+}
+
+@media (min-width: 640px) {
+  .modal { border-radius: var(--radius); }
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid var(--kante);
+  font-size: var(--saganta-text-basis);
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+  background: var(--etikett);
+}
+
+.modal-body { padding: 16px; }
+
+/* ══ Meldung ═══════════════════════════════════════════════════════════ */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--nav-hoehe) + var(--sicher-unten) + 18px);
+  transform: translateX(-50%);
+  background: var(--griff);
+  color: var(--auf-griff);
+  font-size: var(--saganta-text-mittel);
+  font-weight: 500;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  box-shadow: var(--schatten);
+  z-index: 300;
+  max-width: calc(100vw - 36px);
+  text-align: center;
+}
+
+/* ══ Zustaende ═════════════════════════════════════════════════════════ */
+
+.loading {
+  padding: 40px 18px;
+  text-align: center;
+  color: var(--tinte-still);
+  font-size: var(--saganta-text-mittel);
+}
+
+/* Leer- und Fehlerzustand: `.empty-state*` und `.load-error*` aus den
+   Bausteinen. */
+.shimmer {
+  background: linear-gradient(90deg, var(--papier-tief) 25%, var(--etikett-warm) 50%, var(--papier-tief) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+  border-radius: var(--radius-klein);
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.availability { display: flex; align-items: baseline; gap: 8px; }
+
+.availability-value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Wer Bewegung abbestellt hat, bekommt keine. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Startseite: die Bereichswahl als Inhaltsverzeichnis.
+   Eine Zeile je Bereich, Name schmal wie ein Etikett, darunter der Satz.
+   --------------------------------------------------------------------------- */
+
+.regal { margin-bottom: 22px; }
+
+/* Rubrik ueber jeder Gruppe: dieselbe Etikettenzeile wie ueber dem
+   Seitentitel, damit die Seite nur eine Art Ueberschrift kennt. */
+.regal-titel {
+  margin: 0 0 8px 2px;
+  font-size: var(--saganta-text-klein);
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--tinte-still);
+}
+
+.bereichsliste {
+  display: grid;
+  grid-template-columns: 1fr;
+  background: var(--etikett);
+  border: 1px solid var(--kante);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+@media (min-width: 720px) {
+  .bereichsliste { grid-template-columns: 1fr 1fr; }
+  .bereichsliste > .bereich-zeile:nth-child(odd) { border-right: 1px solid var(--kante-fein); }
+  /* Eine einzelne letzte Zeile nimmt die ganze Breite, statt neben einer
+     leeren Zelle zu stehen. */
+  .bereichsliste > .bereich-zeile:last-child:nth-child(odd) { grid-column: 1 / -1; border-right: 0; }
+}
+
+.bereich-zeile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 12px 12px 12px 12px;
+  border-bottom: 1px solid var(--kante-fein);
+  border-left: 3px solid transparent;
+  color: var(--tinte);
+  text-decoration: none;
+  transition: background var(--zeit-schnell);
+}
+
+.bereichsliste > .bereich-zeile:last-child { border-bottom: 0; }
+@media (min-width: 720px) {
+  .bereichsliste > .bereich-zeile:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
+}
+
+.bereich-zeile:hover { background: var(--etikett-warm); }
+.bereich-zeile.blockiert { border-left-color: var(--kritisch); }
+
+/* Die Zahl vorn ist die Aussage der Zeile, der Satz erklaert sie. Gesetzt
+   wie eine Regalnummer: schmal, gross, mit festen Ziffernbreiten. */
+.bereich-zahl {
+  flex: 0 0 auto;
+  min-width: 2.2ch;
+  font-size: 2.1rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--tinte);
+}
+
+.satz-vorbei .bereich-zahl,
+.satz-vorbei .bereich-satz { color: var(--abgelaufen); }
+.satz-bald .bereich-zahl,
+.satz-bald .bereich-satz { color: var(--bald); }
+
+.bereich-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bereich-pfeil {
+  flex: 0 0 auto;
+  width: 16px; height: 16px;
+  color: var(--tinte-still);
+  transition: transform var(--zeit-schnell), color var(--zeit-schnell);
+}
+.bereich-zeile:hover .bereich-pfeil { color: var(--tinte); transform: translateX(2px); }
+
+.bereich-name {
+  font-size: var(--saganta-text-basis);
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+
+.bereich-zeile .bereich-name::before {
+  content: '';
+  display: inline-block;
+  width: 8px; height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  vertical-align: .1em;
+  background: var(--kat, transparent);
+}
+
+.bereich-satz {
+  font-size: var(--saganta-text-mittel);
+  color: var(--tinte-matt);
+  line-height: 1.35;
+}
+
+/* Leere Bereiche: Etiketten ohne Inhalt, also auch ohne Zeile je Satz. */
+/* Raster statt Fliesszeile: am Laptop standen die Etiketten vorher in
+   sechs verschiedenen Breiten untereinander. */
+.leer-liste {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 8px;
+}
+
+.leer-eintrag {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  min-height: 44px;
+  justify-content: center;
+  background: var(--etikett);
+  border: 1px dashed var(--kante);
+  border-radius: var(--radius);
+  color: var(--tinte);
+  text-decoration: none;
+  transition: border-color var(--zeit-schnell), background var(--zeit-schnell);
+}
+.leer-eintrag .bereich-name { font-size: var(--saganta-text-basis); }
+.leer-eintrag:hover { border-style: solid; border-color: var(--tinte-still); background: var(--etikett-warm); }
+
+.regal-hinweis {
+  margin: 8px 2px 0;
+  font-size: var(--saganta-text-mittel);
+  color: var(--tinte-matt);
+}
+
+/* Noch nicht gebaut: eine ruhige Zeile, kein Link. */
+.spaeter-liste {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-left: 2px;
+  font-size: var(--saganta-text-mittel);
+  color: var(--tinte-still);
+}
+.spaeter-stufe {
+  margin-left: 6px;
+  font-size: var(--saganta-text-klein);
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.bereich-nebenweg {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: var(--saganta-text-mittel);
+  font-weight: 600;
+  color: var(--tinte);
+}
+
+/* Bereichs-Etikett ueber dem Seitentitel. */
+.page-bereich {
+  display: block;
+  min-height: 1em;
+  margin-bottom: 2px;
+  font-size: var(--saganta-text-klein);
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--tinte-still);
+  text-decoration: none;
+}
+
+/* ---------- Plätze (Stufe 3) ----------
+ * Der Raumbaum liest sich wie ein Lagerverzeichnis: die Kennung vorn in
+ * Schmalschrift wie auf dem Etikett, eingerückt nach Ebene, Haarlinien statt
+ * Karten. Keine Farbe: sie gehört der Verfallsskala. */
+
+.seiten-satz {
+  margin: -4px 2px 16px;
+  font-size: var(--saganta-text-mittel);
+  color: var(--tinte-matt);
+  max-width: 62ch;
+}
+
+.form-hinweis {
+  margin-top: 6px;
+  font-size: var(--saganta-text-fein);
+  color: var(--tinte-matt);
+}
+
+.platz-baum { list-style: none; margin: 0; padding: 0; }
+.platz-wurzel {
+  margin-bottom: 18px;
+  border: 1px solid var(--kante);
+  background: var(--etikett);
+}
+.platz-wurzel > li + li { border-top: 1px solid var(--kante); }
+
+.platz-zeile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--kante-fein);
+}
+.platz-zeile input[type='checkbox'] { flex-shrink: 0; margin-left: 4px; }
+
+.platz-link {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  color: inherit;
+  text-decoration: none;
+}
+.platz-link:hover .platz-name { text-decoration: underline; }
+
+.platz-kennung {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .03em;
+  color: var(--tinte);
+}
+.platz-name { font-weight: 600; }
+.platz-art {
+  font-size: var(--saganta-text-klein);
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--tinte-still);
+}
+.platz-belegung {
+  flex-basis: 100%;
+  font-size: var(--saganta-text-klein);
+  color: var(--tinte-matt);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.platz-belegung:empty { display: none; }
+
+.platz-neu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+}
+.platz-neu .form-input { flex: 1; min-width: 12ch; }
+.platz-neu .form-select { width: auto; }
+.platz-neu .error { flex-basis: 100%; }
+.platz-neu-art {
+  font-size: var(--saganta-text-klein);
+  font-weight: 600;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--tinte-matt);
+}
+
+.platz-knoepfe { display: flex; gap: 8px; margin-top: 16px; }
+
+/* ---------- Läufe: Einbuchen und Lagern (Stufe 4) ----------
+ * Der Scanner ist eine Bühne über der ganzen Seite, Bild oben, die letzte
+ * Quittung darunter: man steht am Regal und schaut nicht auf zwei Stellen.
+ * Die Quittung ist eine Zeile im Buch (Haarlinien, keine Karte), und auch
+ * hier trägt Farbe nur den Zustand: Fehler in Rosa (danger), sonst Text. */
+
+.lauf-vorgabe {
+  padding: 12px 14px 2px;
+  margin-bottom: 14px;
+  border: 1px solid var(--kante);
+  background: var(--etikett);
+  border-radius: var(--radius);
+}
+
+.lauf-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.lauf-zaehler {
+  margin-left: auto;
+  font-size: var(--saganta-text-fein);
+  font-variant-numeric: tabular-nums;
+  color: var(--tinte-matt);
+}
+
+.lauf-stand {
+  margin: 4px 2px 12px;
+  font-weight: 600;
+}
+
+.lauf-hand { margin-bottom: 14px; }
+
+.btn.aktiv {
+  border-color: var(--griff);
+  box-shadow: inset 0 0 0 1px var(--griff);
+}
+
+.lauf-meldung {
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border-left: 3px solid var(--frisch);
+  background: var(--frisch-flaeche);
+  font-size: var(--saganta-text-mittel);
+}
+.lauf-meldung.fehler {
+  border-left-color: var(--kritisch);
+  background: var(--kritisch-flaeche);
+}
+
+.lauf-frage {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border: 1px solid var(--griff);
+  border-radius: var(--radius);
+  background: var(--etikett);
+}
+.lauf-frage p { font-size: var(--saganta-text-mittel); }
+.lauf-oder { font-size: var(--saganta-text-fein); color: var(--tinte-matt); display: grid; gap: 6px; }
+.lauf-bekannt { list-style: none; font-size: var(--saganta-text-mittel); display: grid; gap: 4px; }
+
+.lauf-liste {
+  border-top: 1px solid var(--kante);
+  margin-bottom: 18px;
+}
+
+.lauf-zeile {
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--kante-fein);
+}
+
+.lauf-zeile-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  margin-bottom: 6px;
+}
+.lauf-name {
+  font-weight: 600;
+}
+.lauf-ort {
+  margin-left: auto;
+  font-size: var(--saganta-text-klein);
+  color: var(--tinte-matt);
+}
+
+/* Zuruecknehmen ist ein leiser Griff am Zeilenende, kein Knopf neben den
+   Feldern: er soll da sein, wenn man ihn sucht, und beim Scannen nicht im Weg. */
+/* Links im Fliesstext in Tinte statt Browser-Blau. Nur Links ohne eigene
+   Klasse: Leiste, Knoepfe und Reiter bringen ihre eigene Form mit. */
+a:not([class]) {
+  color: var(--tinte);
+  text-decoration-color: var(--tinte-still);
+  text-underline-offset: 2px;
+}
+a:not([class]):hover { text-decoration-color: var(--tinte); }
+
+.lauf-zurueck {
+  border: 0;
+  background: none;
+  padding: 4px 0;
+  min-height: 30px;
+  font: inherit;
+  font-size: var(--saganta-text-klein);
+  color: var(--tinte-matt);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.lauf-zurueck:hover { color: var(--tinte); }
+.lauf-zurueck.fragt { color: var(--kritisch); font-weight: 600; }
+.lauf-zurueck:disabled { opacity: .5; cursor: default; }
+
+.lauf-felder {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 8px 10px;
+  align-items: end;
+}
+.lauf-felder label { display: grid; gap: 3px; }
+.lauf-felder label > span:first-child {
+  font-size: var(--saganta-text-klein);
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--tinte-still);
+}
+.lauf-felder .form-input,
+.lauf-felder .form-select { min-height: 38px; padding: 6px 8px; }
+
+.lauf-menge { display: flex; gap: 6px; }
+.lauf-menge .form-input { flex: 1; min-width: 0; }
+.lauf-menge .form-select { width: auto; min-width: 5.4rem; }
+
+.lauf-foto { display: flex; align-items: center; gap: 8px; }
+.lauf-foto img,
+.sache-bild {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: var(--radius-klein);
+  border: 1px solid var(--kante);
+  flex-shrink: 0;
+}
+.sache-bild { margin-right: 10px; }
+/* Auf der Sachen-Seite stehen vier Knoepfe neben dem Namen: der Name bricht
+   um, statt auf 390 px zu „S-0001 USB…" zu schrumpfen. */
+.sache-zeile { align-items: flex-start; }
+
+/* Eine Sache in drei Zeilen: wer und was es wert ist, wo und wie es steht,
+   was man damit tun kann. Vorher standen drei Bildknoepfe ohne Text neben dem
+   Namen und drueckten ihn auf 390 px in drei Bruchstuecke. */
+.sache-info { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.sache-kopf { display: flex; align-items: baseline; gap: 8px; }
+.sache-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sache-wert { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.sache-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 0;
+  font-size: var(--saganta-text-fein);
+  color: var(--tinte-matt);
+}
+/* Ein Teil bleibt am Stueck, ein zu langer (Modellbezeichnung) endet mit
+   Auslassung statt ueber den Rand zu laufen: auf 400 px stand vorher
+   „Raspberry Pi Foundation Raspberry Pi 5 Model B Rev 1.1" halb neben der Seite. */
+.sache-detail > span {
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sache-teil::before { content: '·'; margin: 0 6px; color: var(--tinte-still); }
+.sache-verbleib {
+  font-size: var(--saganta-text-klein);
+  padding: 1px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.sache-verbleib.einsatz { color: var(--bald); }
+.sache-verbleib.vermisst { color: var(--kritisch); background: var(--kritisch-flaeche); }
+.sache-vorschlag { font-size: var(--saganta-text-fein); color: var(--kritisch); margin-top: 2px; }
+.sache-vorschlag .sache-griff { color: var(--kritisch); text-decoration: underline; }
+.abgaenge > summary { cursor: pointer; list-style-position: inside; }
+.sache-aktionen { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 2px; }
+.sache-griff {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  padding: 4px 0;
+  min-height: 32px;
+  font: inherit;
+  font-size: var(--saganta-text-klein);
+  color: var(--tinte-matt);
+  cursor: pointer;
+}
+.sache-griff:hover { color: var(--tinte); }
+a.sache-griff { text-decoration: none; }
+.sache-griff:disabled { opacity: .5; cursor: default; }
+.sache-griff .knopf-icon { width: 15px; height: 15px; }
+/* Shopfloor: Zeile mit Knopf „Verkaufen“ daneben (vor dem Einlagern). */
+.shopfloor-zeile { display: flex; align-items: stretch; border-bottom: 1px solid var(--kante-fein); background: var(--etikett); }
+.shopfloor-zeile:last-child { border-bottom: 0; }
+.shopfloor-zeile > .expiry-item { flex: 1; min-width: 0; border-bottom: 0; }
+.shopfloor-zeile > .sache-griff { padding: 0 14px; min-height: 44px; }
+.tile-fuss { font-size: var(--saganta-text-klein); color: var(--tinte-still); margin-top: 2px; }
+/* Aus medien kommt man auf `/b/medien#S-0001`: die Zeile wird markiert, und
+   der Name ist ein Verweis zurueck auf den Titel. */
+.sache-anker { scroll-margin-top: 80px; }
+.inline-form { scroll-margin-top: calc(var(--kopf-hoehe) + 12px); }
+.sache-anker:target > .sache-zeile { box-shadow: inset 4px 0 0 var(--bald); }
+.sache-name a { color: inherit; }
+
+.lauf-abschluss {
+  padding: 14px;
+  margin-bottom: 14px;
+  border: 1px solid var(--kante);
+  background: var(--etikett);
+  border-radius: var(--radius);
+  display: grid;
+  gap: 10px;
+}
+.lauf-fuss { margin-top: 8px; }
+
+.scanner-buehne {
+  position: fixed;
+  inset: 0;
+  z-index: 150; /* ueber der Fussleiste (100), unter Dialog und Meldung */
+  overflow-y: auto;
+  padding: 12px 14px calc(16px + var(--sicher-unten));
+  background: var(--papier);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* Am Laptop dieselbe Lesebreite wie jede Seite: vorher lief die Eingabezeile
+   ueber 1200 px, waehrend das Bild darueber 640 px breit war, und „Fertig"
+   stand am anderen Ende des Bildschirms. */
+.scanner-buehne > * { width: 100%; max-width: 820px; margin-inline: auto; }
+.scanner-kopf { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.scanner-titel {
+  font-size: var(--saganta-text-gross);
+  font-weight: 600;
+}
+.scanner-stand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--saganta-text-mittel);
+  font-weight: 600;
+}
+.scanner-bild {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #000;
+}
+.scanner-bild video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scanner-hinweis { font-size: var(--saganta-text-fein); color: var(--tinte-matt); text-align: center; }
+.scanner-quittung { width: 100%; max-width: 820px; margin: 0 auto; }
+
+@media (min-width: 900px) {
+  .scanner-buehne { padding: 20px 28px; }
+  .scanner-bild { max-height: 46vh; }
+}
+
+/* Grund neben einem Bereich, der nicht auf eine Stufe wartet (Startseite). */
+.spaeter-satz {
+  display: block;
+  font-size: var(--saganta-text-klein);
+  font-weight: 400;
+  color: var(--tinte-matt);
+}
+
+.lauf-vorgabe-felder { margin-bottom: 12px; }
+.titel-treffer { display: flex; flex-wrap: wrap; gap: 6px; }
+
+saganta-kopf { position: sticky; top: 0; z-index: 120; }
+
+.toast.error { background: var(--abgelaufen); color: var(--auf-griff); }
+
+.error { color: var(--abgelaufen); font-size: var(--saganta-text-mittel); margin: 6px 2px 12px; }
+
+.laden-zeichen {
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 4px;
+  font-size: var(--saganta-text-klein);
+  font-weight: 700;
+  line-height: 1;
+  object-fit: contain;
+  flex: none;
+}
+.laden-zeichen.gross { width: 2.1rem; height: 2.1rem; font-size: var(--saganta-text-basis); border-radius: 7px; }
+span.laden-kaufland { background: #e10915; color: #fff; }
+span.laden-lidl { background: #0050aa; color: #fff042; }
+span.laden-netto { background: #ffe500; color: #d6001c; }
+span.laden-akzenta { background: #00843d; color: #fff; }
+span.laden-picnic { background: #fff; color: #e1171e; box-shadow: inset 0 0 0 1.5px #e1171e; }
+
+.laden-wahl { display: flex; flex-wrap: wrap; gap: 6px; }
+.laden-knopf {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 4px;
+  border: 1.5px solid var(--kante);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--tinte);
+  font: inherit;
+  font-size: var(--saganta-text-mittel);
+  cursor: pointer;
+}
+.laden-knopf.sonstiger { padding-left: 8px; }
+.laden-knopf[aria-pressed="true"] { border-color: var(--griff); background: var(--griff-saum); font-weight: 600; }
+
+input[type='checkbox'], input[type='radio'] { accent-color: var(--griff); }
+
+/* Kein Doppeltipp-Zoom auf Bedienelementen; Zoomen mit zwei Fingern bleibt. */
+a, button, input, select, label, summary { touch-action: manipulation; }
+
+.platz-haken { display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.platz-zeile .platz-haken input[type='checkbox'] { margin-left: 0; }
+
+/* Eine ganze Zeile als Knopf (Produktliste): sieht aus wie die Zeile. */
+.zeilenknopf {
+  width: 100%;
+  border-width: 0 0 1px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.zeilenknopf .product-item-name { display: block; }
+
+/* Leerer Zustand in einer Gruppe: mit dem Innenabstand der Zeilen, sonst
+   klebte der Satz am Rand der Gruppe. */
+.gruppe-leer { padding: 12px 14px; font-size: var(--saganta-text-mittel); color: var(--tinte-matt); }
+
+/* Zwei Gruppen oder Gruppe und Formular untereinander auf einer Seite ohne
+   Raster (Platz, Kisten) lagen Kante an Kante. */
+.page > .expiry-group + .expiry-group,
+.page > .expiry-group + .card,
+.page > .expiry-group + form { margin-top: 14px; }
+
+/* Das Etikett über dem Titel führt zurück in den Bereich: nur so breit wie
+   sein Text, damit ein Tipp daneben nicht zurückspringt. */
+.page-bereich { width: fit-content; position: relative; }
+
+@media (pointer: coarse) {
+  .btn-sm { min-width: 44px; }
+  .chip, .tab, .filter-chips button, .pack-size-btn, .reason-btn { min-height: 44px; }
+  .expiry-item, .expiry-group-header { min-height: 44px; }
+  .sache-griff { min-height: 44px; }
+  .bereich-nebenweg { min-height: 44px; margin-top: 4px; }
+  .platz-zeile { min-height: 44px; padding-block: 0; }
+  .platz-link { align-self: stretch; align-content: center; min-height: 44px; }
+  .platz-haken { width: 44px; height: 44px; margin-left: -6px; }
+  .platz-haken input[type='checkbox'] { width: 18px; height: 18px; }
+
+  /* Unsichtbar auf 44 px vergrößert: sichtbar größer würde es den Titel
+     darunter wegschieben. */
+  .page-bereich::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+}
+
+.stueck-bilder { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; }
+.stueck-bild { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.stueck-bild img,
+.stueck-bild-leer {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: var(--radius-klein);
+  border: 1px solid var(--kante);
+}
+.stueck-bild-leer { border-style: dashed; }
+.stueck-bild-name { font-size: var(--saganta-text-mittel); }
+.stueck-discs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.stueck-discs .form-input { width: 5.5em; }
+/* Foto je Produkt (lager 0022): Blatt und Daumen in der Liste. */
+.produkt-foto { display: flex; gap: 12px; align-items: flex-start; }
+.produkt-foto img, .produkt-foto .stueck-bild-leer { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; flex: none; }
+.produkt-foto-knoepfe { display: flex; flex-direction: column; gap: 6px; }
+.produkt-daumen { width: 40px; height: 40px; object-fit: cover; border-radius: 8px; flex: none; }
+.sache-verlauf { list-style: none; margin: 0; padding: 8px 14px 12px; background: var(--etikett); border-bottom: 1px solid var(--kante-fein); }
+.sache-verlauf li { display: flex; gap: 12px; padding: 4px 0; font-size: .85rem; color: var(--tinte); }
+.sache-verlauf-zeit { flex: none; width: 8.5em; color: var(--tinte-still); font-variant-numeric: tabular-nums; }
+/* Wert einer Sache (Stufe 9): Felder im Raster, auf dem Telefon untereinander. */
+.stueck-wert { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 12px; }
+.stueck-wert label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--tinte-matt); min-width: 0; }
+.stueck-disc { display: inline-flex; align-items: center; gap: 6px; }
+
+main.rahmen { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+@media (min-width: 768px) {
+  /* Unten sitzt keine Leiste mehr: schwebende Leisten ruecken nach unten. */
+  :root { --leiste-breite: 208px; --nav-hoehe: 0px; }
+  body { padding-left: var(--leiste-breite); }
+
+  .bottom-nav {
+    top: var(--kopf-hoehe);
+    bottom: 0;
+    left: 0;
+    right: auto;
+    width: var(--leiste-breite);
+    height: auto;
+    padding: var(--saganta-abstand-4) var(--saganta-abstand-2);
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: var(--saganta-abstand-1);
+    border-top: 0;
+    border-right: 1px solid var(--kante-fein);
+  }
+  .bottom-nav a {
+    flex: none;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--saganta-abstand-3);
+    min-height: var(--saganta-tippflaeche);
+    padding: 0 var(--saganta-abstand-3);
+    border-radius: var(--radius);
+    font-size: var(--saganta-text-mittel);
+  }
+  .bottom-nav a:hover { background: var(--etikett-warm); }
+  .bottom-nav a.active { background: var(--griff-saum); }
+  /* Strich links statt oben, wie in der Suite-Leiste. */
+  .bottom-nav a.active::before {
+    top: 50%; left: 0;
+    transform: translateY(-50%);
+    width: 2px; height: 20px;
+  }
+
+  .page { padding-bottom: var(--saganta-abstand-7); }
+}
+
+@media (max-width: 640px) {
+  .stock-card:not(.stock-card-waehlbar) { flex-wrap: wrap; }
+  .stock-card:not(.stock-card-waehlbar) .stock-card-actions {
+    flex-basis: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+}
+
+.etiketten-anzahl { width: 6rem; flex: none; }
+
+/* Schalter mit Beschriftung: die ganze Zeile ist die Tippflaeche. */
+.schalter-zeile { display: flex; align-items: center; gap: var(--saganta-abstand-2); min-height: var(--saganta-tippflaeche); cursor: pointer; }
+.schalter-zeile > input[type='checkbox'] { width: 20px; height: 20px; flex: none; }
+
+@media (min-width: 768px) {
+  /* Der Kopf spannt ueber die ganze Breite, die Leiste beginnt darunter. */
+  saganta-kopf { margin-left: calc(-1 * var(--leiste-breite)); }
+}
+
+/* In dichten Zeilen (Bestandsbuch) traegt der Knopf den leiseren Buchrand:
+   zwei kraeftig umrandete Knoepfe je Zeile machten die Liste unruhig, und
+   die Beschriftung macht den Knopf ohnehin erkennbar. */
+.stock-card-actions .btn-secondary { border-color: var(--kante); }
+
+.card-row-label { min-width: 0; color: var(--tinte); }
+.card-row-wert { flex-shrink: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.card-row.preis-hinweis { display: block; font-size: var(--saganta-text-klein, 0.85rem); color: var(--tinte-still); }
+.laden-mit-zeichen { display: inline-flex; align-items: center; gap: 6px; }
+.preis-auswertung .expiry-section { margin-bottom: 20px; gap: 8px; }
+.preis-auswertung .stat-bar-label-name .sache-teil,
+.preis-auswertung .stat-bar-label-value .sache-teil { font-weight: 400; color: var(--tinte-still); }
+
+.inventur-zeile { display: flex; align-items: center; gap: 12px; cursor: default; }
+.inventur-zeile input[type='checkbox'] { width: 22px; height: 22px; flex-shrink: 0; }
+.inventur-menge { max-width: 7.5rem; text-align: right; font-variant-numeric: tabular-nums; }
+.inventur-packungen { color: var(--griff); }
+.inventur-fach { border-left: 3px solid transparent; padding-left: 8px; margin-bottom: 8px; }
+.inventur-fach.aktiv { border-left-color: var(--griff); }
+.inventur-fach.aus { opacity: .6; }
+.inventur-fach-kopf { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 4px; }
+.inventur-fach-wahl { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--tinte); min-height: 44px; }
+.inventur-fach-wahl input { width: 22px; height: 22px; }
+.inventur-fach-marke { font-size: .8rem; color: var(--griff); }
+.inventur-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 16px; }
+.inventur-abweichung .inventur-knoepfe { margin: 0; flex-shrink: 0; }
+.inventur-abweichung.status-uebernommen,
+.inventur-abweichung.status-verworfen,
+.inventur-abweichung.status-hinweis { opacity: .7; }
+
+.toast.rueckgaengig { display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); }
+.rueckgaengig-knopf {
+  min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--radius);
+  background: transparent; color: inherit; font-weight: 600; text-decoration: underline; cursor: pointer;
+}
+.papierkorb-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.papierkorb-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; border: 1px solid var(--saganta-rand-stark, currentColor); border-radius: var(--radius); }
+.papierkorb-text { display: grid; flex: 1 1 14rem; min-width: 0; }
+.papierkorb-text small { opacity: .75; }
+
+/* Werkstatt (Stufe 6): Fachwahl mit Scan-Knopf, Namen Zeile um Zeile, Dinge je Fach. */
+.werkstatt-fachwahl { display: flex; gap: 8px; }
+.werkstatt-fachwahl .form-select { flex: 1; min-width: 0; }
+.werkstatt-eingabe { resize: vertical; font: inherit; }
+.werkstatt-fach { margin-bottom: 12px; }
+.werkstatt-zeile { border-bottom: 1px solid var(--kante); }
+.werkstatt-zeile:last-child { border-bottom: 0; }
+.werkstatt-ding {
+  display: block; width: 100%; text-align: left; background: none; border: 0;
+  color: inherit; font: inherit; padding: 12px 14px; min-height: 44px; cursor: pointer;
+}
+.werkstatt-ding:hover { background: var(--etikett-warm); }
+.werkstatt-bearbeiten { display: grid; gap: 8px; padding: 0 14px 12px; }
+.werkstatt-knoepfe { display: flex; gap: 8px; }
+
+/* „Wo ist …“ auf der Plätze-Seite: Name als Verweis, darunter der Ort. */
+.woist-liste { list-style: none; margin: 12px 0 0; padding: 0; }
+.woist-liste li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-top: 1px solid var(--kante); }
+.woist-wo { font-size: var(--saganta-text-klein); color: var(--tinte-matt); }
+
+body {
+  background-image: var(--saganta-nebel);
+  background-attachment: fixed;
+}
+h1 {
+  font-family: var(--saganta-schrift-mono);
+  background-image: var(--saganta-verlauf);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 10px rgb(255 160 0 / 0.35));
+}
+.shopfloor-waehlbar { width: 100%; border: 0; border-bottom: 1px solid var(--kante-fein); text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.shopfloor-waehlbar.gewaehlt { background: var(--etikett-warm); box-shadow: inset 3px 0 0 var(--griff); }
+.shopfloor-fach { flex: 1; min-width: 12rem; }
