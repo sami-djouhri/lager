@@ -203,7 +203,7 @@ if not settings.DEFAULT_OWNER_SUB:
             "saganta/scripts/owner-kennung-eintragen.sh"
         )
 
-app = FastAPI(title="Lager", version=APP_VERSION)
+app = FastAPI(title="Lager", version=APP_VERSION, docs_url=None, redoc_url=None, openapi_url=None)
 
 # Middleware order: last-added is outermost. We want Observability outermost
 # (so request_id is set before any other middleware logs), CORS innermost.

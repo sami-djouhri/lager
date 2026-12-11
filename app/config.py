@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     LAGER_TENANT_SECRET: str = ""
     TENANT_HEADER_ENFORCE: int = 0
 
+    LAGER_HEADERLOS_SCHREIBER: str = ""
+
     # marktwatch (node1, cross-host → Host-IP; Container-DNS gilt nur same-network)
     # Optionale Anbindung an marktwatch (Marktwert von Elektronik). Leer =
     # Merkmal aus, der Marktwert bleibt dann leer. Adresse gehoert in die .env:

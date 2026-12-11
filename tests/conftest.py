@@ -33,6 +33,16 @@ TestSession = sessionmaker(bind=TEST_ENGINE, autoflush=False, expire_on_commit=F
 
 
 @pytest.fixture(autouse=True)
+def _ablagen_im_tmp(tmp_path, monkeypatch):
+    """Fotos und Health nie gegen /app/data: im Container waere das das Wegwerf-Image,
+    auf dem Wirt fehlt der Pfad (3 Tests rot), und mit eingehaengtem Volume traefe es
+    echte Daten. Seit 2026-12-10 fuer jeden Test."""
+    monkeypatch.setenv("LAGER_FOTO_DIR", str(tmp_path / "fotos"))
+    import app.main as haupt
+    monkeypatch.setattr(haupt, "SessionLocal", TestSession)
+
+
+@pytest.fixture(autouse=True)
 def db_session():
     """Create tables, yield session, then drop everything."""
     Base.metadata.create_all(bind=TEST_ENGINE)

@@ -67,13 +67,19 @@ def consume(body: ConsumeRequest, db: Session = Depends(get_db)):
 @router.post("/consume-recipe", response_model=list[ConsumptionEventOut])
 def consume_recipe(body: ConsumeRecipeRequest, db: Session = Depends(get_db)):
     svc = StockService(db)
-    ingredients = [ing.model_dump() for ing in body.ingredients]
+    # Quelle und Bezug zaehlen je Zutat nur, wenn sie dort ausdruecklich stehen;
+    # die Vorgaben des Zutaten-Schemas (manual) duerfen die des Rezepts nicht schlagen.
+    ingredients = [
+        {k: v for k, v in ing.model_dump().items()
+         if k not in ("source", "ref_type", "ref_id") or k in ing.model_fields_set}
+        for ing in body.ingredients
+    ]
     with begin_immediate(db):
         events = svc.consume_for_recipe(
             recipe_ingredients=ingredients,
-            source=ingredients[0].get("source", "mealprep") if ingredients else "mealprep",
-            ref_type=ingredients[0].get("ref_type") if ingredients else None,
-            ref_id=ingredients[0].get("ref_id") if ingredients else None,
+            source=body.source,
+            ref_type=body.ref_type,
+            ref_id=body.ref_id,
         )
     _emit_consume_events(db, {ing["product_id"] for ing in ingredients})
     return [ConsumptionEventOut.model_validate(e) for e in events]

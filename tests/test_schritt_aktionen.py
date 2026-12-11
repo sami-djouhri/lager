@@ -361,3 +361,39 @@ def test_werkstatt_wartet_auf_fach_aus_dem_keller(client):
     a = _senden(client, "werkstatt-0101", "werkstatt", felder={"platz_schritt": "fach-0001", "namen": ["Kabelbinder"]})
     assert a["status"] == "erledigt", a
     assert a["antwort"]["werkstatt"]["neu"][0]["platz_id"] == p["antwort"]["platz"]["id"]
+
+
+def test_lagern_auswahl_aus_der_app_genau_einmal_und_alles_oder_nichts(client):
+    """Shopfloor-Auswahl aus dem Postausgang (seit 2026-12-06): bucht einmal, die
+    Zeilen tragen den Stand davor fuers Zuruecknehmen, eine veraltete Auswahl
+    bucht nichts und landet als Fehler, nicht als Teilbuchung."""
+    fach = client.post("/api/plaetze", json={"name": "Keller", "art": "raum"}).json()
+    s = _sache(client)
+    p = _posten(client)
+    a = _senden(client, "auswahl-0001", "lagern_auswahl",
+                felder={"platz_id": fach["id"], "posten": [p["id"]], "sachen": [s["id"]]})
+    assert a["status"] == "erledigt", a
+    zeilen = a["antwort"]["zeilen"]
+    assert [z["ding"]["platz_id"] for z in zeilen] == [fach["id"], fach["id"]]
+    assert zeilen[1]["vorher_verbleib"] == "shopfloor"
+    assert a["antwort"]["platz"]["id"] == fach["id"]
+    # Zweites Senden: dieselbe Antwort, nichts doppelt.
+    assert _senden(client, "auswahl-0001", "lagern_auswahl",
+                   felder={"platz_id": fach["id"], "sachen": [s["id"]]})["antwort"] == a["antwort"]
+    assert client.get("/api/shopfloor").json()["anzahl"] == 0
+
+    # Die Sache liegt schon: ein zweites Geraet mit alter Liste bucht nichts.
+    s2 = _sache(client, "Kamera")
+    r = client.post("/api/schritte", json={"schluessel": "auswahl-0002", "art": "lagern_auswahl",
+                                           "anfrage": {"felder": {"platz_id": fach["id"], "sachen": [s["id"], s2["id"]]}}})
+    assert r.json()["status"] == "fehler", r.text
+    assert client.get(f"/api/electronics/{s2['id']}").json()["verbleib"] == "shopfloor"
+
+
+def test_lagern_auswahl_in_ein_fach_aus_dem_keller(client):
+    kennung = client.post("/api/plaetze/reservieren", json={"anzahl": 1}).json()[0]
+    f = _senden(client, "fach-0201", "platz_neu", felder={"name": "Regal", "art": "raum", "kennung": kennung})
+    s = _sache(client)
+    a = _senden(client, "auswahl-0201", "lagern_auswahl", felder={"platz_schritt": "fach-0201", "sachen": [s["id"]]})
+    assert a["status"] == "erledigt", a
+    assert a["antwort"]["zeilen"][0]["ding"]["platz_id"] == f["antwort"]["platz"]["id"]

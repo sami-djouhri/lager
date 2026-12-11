@@ -239,6 +239,19 @@ class PlatzService:
             s.platz_id = None
             if s.verbleib == "eingelagert":
                 s.verbleib = "shopfloor"
+        # Inventur.platz_id ist ein Pflicht-Fremdschluessel ohne Cascade: ein
+        # Fach, an dem je eine Inventur lief, liess sich nicht loeschen (500).
+        # Offene Inventuren sind ein Grund abzulehnen, erledigte gehen mit.
+        from app.models import Inventur
+        inventuren = self.db.execute(select(Inventur).where(Inventur.platz_id == platz.id)).scalars().all()
+        offen = [i for i in inventuren if i.zustand == "offen"]
+        if offen:
+            raise DomainError(
+                f"{ART_NAMEN[platz.art]} „{platz.name}“ hat eine offene Inventur",
+                {"inventuren": [i.id for i in offen]},
+            )
+        for i in inventuren:
+            self.db.delete(i)
         protokolliere(self.db, "platz", platz.id, "geloescht", platz.kennung, None)
         from app.services import papierkorb
         papierkorb.platz_ablegen(self.db, platz, posten_ids, sachen)

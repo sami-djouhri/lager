@@ -98,7 +98,7 @@ class ProductUpdate(BaseModel):
     shelf_life_days_default: int | None = None
     image_url: str | None = Field(None, max_length=500)
     synonyms: list[str] | None = None
-    min_stock: float | None = None
+    min_stock: float | None = Field(None, ge=0)
     min_stock_unit: str | None = Field(None, max_length=20)
     max_stock: float | None = Field(None, ge=0)
 
@@ -243,7 +243,19 @@ class ConsumeRequest(BaseModel):
 
 
 class ConsumeRecipeRequest(BaseModel):
-    ingredients: list[ConsumeRequest]
+    """Ein Rezept auf einmal ausbuchen.
+
+    Quelle und Bezug stehen am Rezept, nicht an der ersten Zutat: vorher kam
+    `source` der Zutat mit ihrer Vorgabe `manual` an, die Rezept-Vorgabe
+    `mealprep` griff nie, und `ref_*` galten nur fuer die erste Zutat. Eine
+    Zutat darf ihren Bezug weiterhin selbst nennen (z. B. eine andere
+    Rezeptzeile), sonst erbt sie den des Rezepts.
+    """
+
+    ingredients: list[ConsumeRequest] = Field(min_length=1, max_length=200)
+    source: str = Field("mealprep", max_length=50)
+    ref_type: str | None = Field("recipe", max_length=50)
+    ref_id: int | None = None
 
 
 class AnbrechenRequest(BaseModel):
@@ -998,7 +1010,8 @@ SCHRITT_ARTEN = ("einbuchen", "lagern", "abschluss",
                  "platz", "platz_weg",
                  "produkt_foto", "produkt_foto_weg",
                  "verkaufen",
-                 "werkstatt", "werkstatt_ding", "werkstatt_weg")
+                 "werkstatt", "werkstatt_ding", "werkstatt_weg",
+                 "lagern_auswahl")
 
 
 class SchrittIn(BaseModel):

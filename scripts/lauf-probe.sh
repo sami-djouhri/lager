@@ -4,7 +4,7 @@
 #   bash scripts/lauf-probe.sh [bilderordner]
 #
 # Nie gegen den echten Bestand: die Probe legt an, bucht und laedt Fotos
-# hoch. Die Instanz kommt aus dem gebauten Image (`docker compose build`),
+# hoch. Die Instanz kommt aus dem gebauten Image (`offload.py bau`),
 # mit leerer Datenbank im Container und OHNE Demo-Daten (deren Strichcodes
 # kollidieren mit denen der Probe).
 #

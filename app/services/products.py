@@ -151,6 +151,16 @@ class ProductService:
             product.image_url = data.image_url
         if data.synonyms is not None:
             product.synonyms = data.synonyms
+        if (data.min_stock_unit is not None and data.min_stock is None
+                and product.min_stock is not None
+                and data.min_stock_unit != product.min_stock_unit):
+            # Nur die Einheit zu wechseln liesse die Zahl stehen: aus 500 g
+            # wuerden 500 Stueck. Die Menge gehoert zur neuen Einheit dazu.
+            raise DomainError(
+                "Mindestbestand mit der neuen Einheit zusammen angeben",
+                {"min_stock": product.min_stock, "min_stock_unit": product.min_stock_unit,
+                 "neue_einheit": data.min_stock_unit},
+            )
         if data.min_stock is not None:
             product.min_stock = data.min_stock
         if data.min_stock_unit is not None:

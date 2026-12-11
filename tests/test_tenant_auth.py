@@ -102,3 +102,43 @@ def test_falsches_geheimnis_traegt_nicht(monkeypatch):
 
 def test_signatur_ist_je_sub_verschieden():
     assert erwartete_signatur(SUB, GEHEIM) != erwartete_signatur(FREMD, GEHEIM)
+
+
+def _peer(methode, ip):
+    return SimpleNamespace(method=methode, headers={}, client=SimpleNamespace(host=ip))
+
+
+def test_headerlos_ohne_liste_wie_bisher(monkeypatch):
+    monkeypatch.setattr(settings, "LAGER_HEADERLOS_SCHREIBER", "")
+    assert tenant_auth.headerlos_schreiben_erlaubt(_peer("POST", "10.210.3.250"))
+
+
+def test_headerlos_lesen_bleibt_fuer_alle(monkeypatch):
+    monkeypatch.setattr(settings, "LAGER_HEADERLOS_SCHREIBER", "10.210.3.18/32")
+    assert tenant_auth.headerlos_schreiben_erlaubt(_peer("GET", "10.210.3.250"))
+
+
+def test_headerlos_schreiben_nur_eingetragene(monkeypatch):
+    monkeypatch.setattr(settings, "LAGER_HEADERLOS_SCHREIBER", "10.210.3.18/32")
+    assert tenant_auth.headerlos_schreiben_erlaubt(_peer("POST", "10.210.3.18"))
+    assert not tenant_auth.headerlos_schreiben_erlaubt(_peer("POST", "10.210.3.250"))
+    assert not tenant_auth.headerlos_schreiben_erlaubt(_peer("DELETE", "testclient"))
+
+
+def test_headerlos_schreiber_ueber_den_namen(monkeypatch):
+    monkeypatch.setattr(settings, "LAGER_HEADERLOS_SCHREIBER", "mealprep")
+    monkeypatch.setattr(tenant_auth, "_adressen", lambda namen: frozenset({"10.210.3.18"}))
+    assert tenant_auth.headerlos_schreiben_erlaubt(_peer("PATCH", "10.210.3.18"))
+    assert not tenant_auth.headerlos_schreiben_erlaubt(_peer("PATCH", "10.210.3.19"))
+
+
+def test_get_db_weist_headerlosen_fremden_ab(monkeypatch):
+    """get_db selbst (die Tests ersetzen es sonst): 403 statt einer Owner-Sitzung."""
+    from app.db import get_db
+    monkeypatch.setattr(settings, "LAGER_HEADERLOS_SCHREIBER", "10.210.3.18/32")
+    with pytest.raises(HTTPException) as fehler:
+        next(get_db(_peer("POST", "10.210.3.250")))
+    assert fehler.value.status_code == 403
+    sitzung = get_db(_peer("POST", "10.210.3.18"))
+    assert next(sitzung).info["owner_sub"] == settings.DEFAULT_OWNER_SUB
+    sitzung.close()

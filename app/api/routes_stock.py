@@ -5,7 +5,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from app.db import get_db
+from app.db import begin_immediate, get_db
 from app.domain import DomainError
 from app.events import INVENTORY_RESTOCKED, emit
 from app.models import StockEntry
@@ -128,8 +128,11 @@ def add_stock(body: StockEntryCreate, db: Session = Depends(get_db)):
 @router.put("/{entry_id}", response_model=StockEntryOut)
 def update_stock(entry_id: int, body: StockEntryUpdate, db: Session = Depends(get_db)):
     svc = StockService(db)
-    entry = svc.update_entry(entry_id, body)
-    db.commit()
+    # Die Menge wird absolut gesetzt: ohne Schreibsperre ueberschrieb ein
+    # gleichzeitiger Verbrauch die Korrektur (oder umgekehrt), und Journal und
+    # Bestand widersprachen sich. Der Posten wird erst unter der Sperre gelesen.
+    with begin_immediate(db):
+        entry = svc.update_entry(entry_id, body)
     db.refresh(entry)
     return _entry_out(entry)
 

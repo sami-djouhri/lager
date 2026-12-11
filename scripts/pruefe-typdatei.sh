@@ -21,7 +21,7 @@ nicht_pruefbar() {
 [[ -f "$TYPDATEI" ]] || nicht_pruefbar "$TYPDATEI fehlt im Arbeitsbaum."
 
 docker image inspect "$IMAGE" >/dev/null 2>&1 \
-  || nicht_pruefbar "Image '$IMAGE' fehlt. Erst bauen: docker compose build"
+  || nicht_pruefbar "Image '$IMAGE' fehlt. Erst bauen: python3 interne Notiz bau"
 
 [[ -x "$OPENAPI_TS" ]] \
   || nicht_pruefbar "$OPENAPI_TS fehlt. Erst holen: cd frontend && npm ci"

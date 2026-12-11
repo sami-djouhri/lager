@@ -1665,10 +1665,31 @@ export interface components {
             /** Waste Percent */
             waste_percent: number;
         };
-        /** ConsumeRecipeRequest */
+        /**
+         * ConsumeRecipeRequest
+         * @description Ein Rezept auf einmal ausbuchen.
+         *
+         *     Quelle und Bezug stehen am Rezept, nicht an der ersten Zutat: vorher kam
+         *     `source` der Zutat mit ihrer Vorgabe `manual` an, die Rezept-Vorgabe
+         *     `mealprep` griff nie, und `ref_*` galten nur fuer die erste Zutat. Eine
+         *     Zutat darf ihren Bezug weiterhin selbst nennen (z. B. eine andere
+         *     Rezeptzeile), sonst erbt sie den des Rezepts.
+         */
         ConsumeRecipeRequest: {
             /** Ingredients */
             ingredients: components["schemas"]["ConsumeRequest"][];
+            /**
+             * Source
+             * @default mealprep
+             */
+            source?: string;
+            /**
+             * Ref Type
+             * @default recipe
+             */
+            ref_type?: string | null;
+            /** Ref Id */
+            ref_id?: number | null;
         };
         /** ConsumeRequest */
         ConsumeRequest: {

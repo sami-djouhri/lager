@@ -42,7 +42,10 @@ alle.
 
 import hashlib
 import hmac
+import ipaddress
 import logging
+import socket
+import time
 
 from fastapi import HTTPException, status
 
@@ -92,3 +95,52 @@ def loese_owner_sub(request) -> str:
         sub[:8],
     )
     return sub
+
+
+LESEN = frozenset({"GET", "HEAD", "OPTIONS"})
+NETZE = ("cc-apps", "cc-core")
+_namen_cache: dict[tuple[str, ...], tuple[float, frozenset[str]]] = {}
+
+
+def _adressen(namen: tuple[str, ...]) -> frozenset[str]:
+    """Containernamen auf ihre Adressen, 60 s gemerkt (Docker-DNS im gemeinsamen Netz)."""
+    jetzt = time.monotonic()
+    gemerkt = _namen_cache.get(namen)
+    if gemerkt and jetzt - gemerkt[0] < 60:
+        return gemerkt[1]
+    ips: set[str] = set()
+    # Je Netz einzeln fragen: der blanke Name liefert nur EINE Adresse, die Anfrage
+    # kommt aber ueber das Netz, das der Absender waehlt (mealprep: cc-apps, tardis: cc-core).
+    for name in namen:
+        for frage in (name, *(f"{name}.{netz}" for netz in NETZE)):
+            try:
+                ips |= {a[4][0] for a in socket.getaddrinfo(frage, None, socket.AF_INET)}
+            except OSError:
+                continue
+    _namen_cache[namen] = (jetzt, frozenset(ips))
+    return _namen_cache[namen][1]
+
+
+def headerlos_schreiben_erlaubt(request) -> bool:
+    """Darf diese headerlose Anfrage (also als DEFAULT_OWNER_SUB) schreiben?
+
+    Lesen immer. Schreiben nur von einer Gegenstelle aus ``LAGER_HEADERLOS_SCHREIBER``
+    (bekannt: tardis-web-1 fuer den Notweg /lager/, mealprep ``/api/stock/anbrechen``,
+    mobile-api ``/api/consume``). Leer konfiguriert => jeder, wie bis 2026-12-10.
+    """
+    eintraege = [e.strip() for e in settings.LAGER_HEADERLOS_SCHREIBER.split(",") if e.strip()]
+    if request is None or not eintraege or request.method in LESEN:
+        return True
+    peer = request.client.host if request.client else None
+    try:
+        ip = ipaddress.ip_address(peer or "")
+    except ValueError:
+        return False
+    namen = []
+    for eintrag in eintraege:
+        try:
+            if ip in ipaddress.ip_network(eintrag, strict=False):
+                return True
+        except ValueError:
+            namen.append(eintrag)
+    return bool(namen) and str(ip) in _adressen(tuple(namen))

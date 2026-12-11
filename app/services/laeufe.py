@@ -184,8 +184,13 @@ class LaufService:
                               frueher.quantity, frueher.quantity + quantity)
                 frueher.quantity += quantity
                 frueher.eingangsmenge = (frueher.eingangsmenge or 0) + quantity
-                if body.preis is not None:
-                    frueher.preis = round((frueher.preis or 0) + body.preis, 2)
+                # Preis je Einheit = preis / eingangsmenge. Traegt nur einer der
+                # beiden Scans einen Preis, halbierte sich der Preis je Einheit still;
+                # dann lieber kein Preis als ein falscher.
+                if body.preis is not None and frueher.preis is not None:
+                    frueher.preis = round(frueher.preis + body.preis, 2)
+                else:
+                    frueher.preis = None
                 self.db.flush()
                 return Ergebnis(art="mehr", posten=frueher, produkt=produkt,
                                 anderer_bereich=self._anders(produkt, bereich))
@@ -231,7 +236,13 @@ class LaufService:
             .order_by(StockEntry.id.desc())
         ).scalars().first()
         if letzter is not None:
-            return float(letzter.eingangsmenge or letzter.quantity or 1), letzter.unit
+            # Nur eine echte Menge taugt als Vorlage. Ein Altposten ohne
+            # Eingangsmenge und mit Restmenge 0 ergab vorher "1 g": aus NULL
+            # oder 0 wurde eine Buchung, die nie jemand eingegeben hat.
+            vorlage = next((float(m) for m in (letzter.eingangsmenge, letzter.quantity)
+                            if m is not None and float(m) > 0), None)
+            if vorlage is not None:
+                return vorlage, letzter.unit
         if produkt.default_unit == "piece":
             return 1.0, "piece"
         return None

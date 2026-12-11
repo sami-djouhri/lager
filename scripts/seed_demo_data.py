@@ -1,5 +1,12 @@
-"""Seed demo products and stock entries. Only runs if DB is empty."""
+"""Demo-Vorraete anlegen, nur mit LAGER_DEMO_SEED=1 und nur in eine leere Datenbank.
 
+Bis 2026-12-10 lief das bei JEDEM Start (Dockerfile-CMD) und pruefte nur, ob
+irgendein Produkt existiert, ohne Mandant: wer alle Vorraete loeschte oder in eine
+leere Datenbank zurueckspielte, bekam Reis, Nudeln und Milch in den Owner-Bestand
+(Demodaten wurden am 2026-11-14 schon einmal geleert). Jetzt nur noch auf ausdruecklichen Wunsch.
+"""
+
+import os
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -14,6 +21,8 @@ from app.models import ConsumptionEvent, Product, StockEntry
 
 
 def seed():
+    if os.environ.get("LAGER_DEMO_SEED") != "1":
+        return
     db = SessionLocal()
     try:
         existing = db.execute(select(Product).limit(1)).scalar_one_or_none()

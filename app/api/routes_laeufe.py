@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from app.api.routes_electronics import _asset_out
 from app.api.routes_plaetze import _platz_out, _posten_ding, _sache_ding
@@ -67,7 +68,7 @@ async def einbuchen_ausfuehren(body: EinbuchenIn, db: Session,
             return EinbuchenOut(art="name_fehlt", code=body.code.strip(), hinweis=erkennung.KONVOLUT,
                                 werk_waehlen=True, konvolut=True)
     body = _angaben_vorbelegen(body, db)
-    erg = LaufService(db).einbuchen(body)
+    erg = await run_in_threadpool(LaufService(db).einbuchen, body)
     if vor_commit:
         vor_commit()
     db.commit()

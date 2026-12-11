@@ -1,12 +1,15 @@
+import logging
 from contextlib import contextmanager
 
-from fastapi import Request
+from fastapi import HTTPException, Request, status
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.backend_auth import sub_from_bearer
 from app.config import settings
-from app.tenant_auth import loese_owner_sub
+from app.tenant_auth import SUB_HEADER, headerlos_schreiben_erlaubt, loese_owner_sub
+
+logger = logging.getLogger(__name__)
 
 engine = create_engine(
     settings.DATABASE_URL,
@@ -54,6 +57,11 @@ def get_db(request: Request) -> Session:  # type: ignore[misc]
         owner_sub = sub_from_bearer(authorization)
     else:
         owner_sub = loese_owner_sub(request)
+        if not request.headers.get(SUB_HEADER) and not headerlos_schreiben_erlaubt(request):
+            logger.warning("Headerloses %s von %s abgelehnt", request.method,
+                           request.client.host if request.client else "?")
+            raise HTTPException(status.HTTP_403_FORBIDDEN,
+                                "Schreiben ohne Anmeldung nur fuer eingetragene Dienste")
 
     db = SessionLocal()
     db.info["owner_sub"] = owner_sub

@@ -57,7 +57,8 @@ AKTIONEN = ("ausbuchen", "verbrauchen", "posten", "sache", "abgang", "marktwatch
             "inventur",
             "produkt_foto", "produkt_foto_weg",
             "verkaufen",
-            "werkstatt", "werkstatt_ding", "werkstatt_weg")
+            "werkstatt", "werkstatt_ding", "werkstatt_weg",
+            "lagern_auswahl")
 
 # Woraus ein im Keller entstandenes Ziel seine Nummer bekommt: Antwort-Schluessel
 # des gebuchten Schritts (Einbuchen nennt `sache` bzw. `posten`, Produkt anlegen `produkt`).
@@ -221,6 +222,26 @@ def _inventur(db: Session, platz_id: int, felder: dict, vor_commit: Callable[[],
     }}
 
 
+def _lagern_auswahl(db: Session, felder: dict, vor_commit: Callable[[], None]) -> dict:
+    """Shopfloor-Auswahl in ein Fach aus der App (seit 2026-12-06), wie
+    `POST /api/laeufe/lagern/auswahl`, alles oder nichts. Ein im Keller eben
+    benanntes Fach kommt als dessen Schritt (`platz_schritt`).
+    Die Zeilen tragen den Stand davor (`vorher_*`): Zuruecknehmen geht online
+    ueber `/api/laeufe/lagern/zuruecknehmen` wie im Lagern-Lauf.
+    """
+    from app.api import routes_laeufe as lf
+    from app.schemas import AuswahlEinlagernIn
+
+    roh = dict(felder)
+    platz_schritt = roh.pop("platz_schritt", None)
+    if platz_schritt and roh.get("platz_id") is None:
+        roh["platz_id"] = _ziel_aus_schritt(db, str(platz_schritt), "platz")
+    body = AuswahlEinlagernIn.model_validate(roh)
+    vor_commit()
+    aus = lf.lagern_auswahl(body, db)
+    return {"art": "gebucht", "platz": _json(aus.platz), "zeilen": [_json(z) for z in aus.gebucht]}
+
+
 def _werkstatt(db: Session, felder: dict, vor_commit: Callable[[], None]) -> dict:
     """Werkstatt-Dinge einbuchen aus der App (Stufe 6, seit 2026-11-23), wie
     `POST /api/werkstatt`. Das Fach kommt als Nummer, als gescanntes Etikett oder,
@@ -325,6 +346,8 @@ def ausfuehren(db: Session, art: str, anfrage: dict, vor_commit: Callable[[], No
         return _platz_neu(db, felder, vor_commit)
     if art == "werkstatt":
         return _werkstatt(db, felder, vor_commit)
+    if art == "lagern_auswahl":
+        return _lagern_auswahl(db, felder, vor_commit)
 
     nummer = ziel(db, art, anfrage)
     trotzdem = bool(anfrage.get("trotzdem"))

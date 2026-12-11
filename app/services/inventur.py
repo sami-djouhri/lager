@@ -43,7 +43,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from app.domain import DomainError
-from app.models import ConsumptionEvent, Inventur, Platz, Product, Sache, StockEntry
+from app.models import ConsumptionEvent, Inventur, Product, Sache, StockEntry
 from app.services.electronics import ElectronicAssetService
 from app.services.plaetze import PlatzService, pfad, protokolliere
 from app.services.sachen import ist_strichcode, per_kennung, platzkennung, sachkennung
@@ -305,8 +305,17 @@ class InventurService:
             e = self.db.get(StockEntry, a["ziel_id"])
             if e is None:
                 raise DomainError("Den Posten gibt es nicht mehr", {"id": a["ziel_id"]})
-            neu = float(a["vorschlag"]["menge"])
+            # Die Abweichung ist "gezaehlt gegen Soll zum Zaehlzeitpunkt". Was seit
+            # der Zaehlung verbraucht wurde, bleibt verbraucht: die Differenz wird auf
+            # den heutigen Stand angewandt, nicht der Zaehlwert als Absolutwert gesetzt
+            # (vorher machte das einen zwischenzeitlichen Verbrauch rueckgaengig).
+            gezaehlt = float(a["vorschlag"]["menge"])
+            soll_damals = a.get("soll")
             alt = e.quantity
+            if soll_damals is None:
+                neu = gezaehlt
+            else:
+                neu = max(0.0, round(alt + (gezaehlt - float(soll_damals)), 4))
             if neu < alt:
                 self.db.add(ConsumptionEvent(
                     stock_entry_id=e.id, amount=round(alt - neu, 4), unit=e.unit,

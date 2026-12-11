@@ -276,9 +276,20 @@ class StockService:
         ref_id: int | None = None,
     ) -> list[ConsumptionEvent]:
         # Pre-check: all ingredients available
+        # Dieselbe Sicht wie `consume`: nur nicht angebrochene Posten zaehlen,
+        # und dieselbe Zutat mehrmals in der Liste summiert sich. Vorher sagte die
+        # Vorpruefung "da", und die Buchung scheiterte an "kein ungeoeffneter Bestand".
+        bedarf: dict[tuple[int, str], float] = {}
+        for ing in recipe_ingredients:
+            k = (ing["product_id"], ing["unit"])
+            bedarf[k] = bedarf.get(k, 0.0) + float(ing["amount"])
         missing = []
         for ing in recipe_ingredients:
-            avail = self.get_available(ing["product_id"], ing["unit"])
+            k = (ing["product_id"], ing["unit"])
+            if k not in bedarf:
+                continue
+            avail = round(sum(e.quantity for e in self._sorted_entries(*k) if not ist_angebrochen(e)), 4)
+            ing = {**ing, "amount": bedarf.pop(k)}
             if avail < ing["amount"] - 0.001:
                 missing.append({
                     "product_id": ing["product_id"],
@@ -297,9 +308,9 @@ class StockService:
                 amount=ing["amount"],
                 unit=ing["unit"],
                 reason=ing.get("reason", "verbraucht"),
-                source=source,
-                ref_type=ref_type,
-                ref_id=ref_id,
+                source=ing.get("source") or source,
+                ref_type=ing.get("ref_type") or ref_type,
+                ref_id=ing.get("ref_id") if ing.get("ref_id") is not None else ref_id,
             )
             all_events.extend(events)
 
