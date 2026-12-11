@@ -1,4 +1,4 @@
-"""Marktwert-Ermittlung ueber die Preis-Engine von marktwatch (node1).
+"""Marktwert-Ermittlung ueber die Preis-Engine von marktdienst (node1).
 
 Seit 2026-11-22 fragt lager die Engine (`POST /api/engine/v1/sofort`, eBay-
 Festpreise, eigenes Kontingent des Lager-Schluessels) statt des alten
@@ -6,7 +6,7 @@ Kleinanzeigen-Crawlers `/api/crawl/search`, so wie medien. Mit gueltigem
 Strichcode geht nur die GTIN hinaus, sonst Marke und Modell bzw. der Name.
 Unter drei Festpreisen gibt es keinen Median, ein einzelnes Angebot ist eine
 Einzelmeinung. Das Ergebnis wird mit Zeitstempel an der Sache gecacht (TTL via
-MARKTWATCH_CACHE_TTL_MINUTES).
+MARKTDIENST_CACHE_TTL_MINUTES).
 """
 
 import re
@@ -33,26 +33,26 @@ def _cache_fresh(asset: Sache) -> bool:
     if at.tzinfo is None:
         at = at.replace(tzinfo=timezone.utc)
     age = datetime.now(timezone.utc) - at
-    return age < timedelta(minutes=settings.MARKTWATCH_CACHE_TTL_MINUTES)
+    return age < timedelta(minutes=settings.MARKTDIENST_CACHE_TTL_MINUTES)
 
 
 def refresh_market_value(asset: Sache, force: bool = False) -> MarketValueResult:
-    """Holt den Median-Marktpreis via marktwatch und schreibt ihn ans Asset.
+    """Holt den Median-Marktpreis via marktdienst und schreibt ihn ans Asset.
 
-    Commit macht der Aufrufer (Route). Wirft DomainError, wenn marktwatch
+    Commit macht der Aufrufer (Route). Wirft DomainError, wenn marktdienst
     nicht erreichbar ist: der gecachte Wert bleibt dann unangetastet.
     """
     if not force and _cache_fresh(asset):
         return MarketValueResult(asset, samples=0, from_cache=True)
 
-    # marktwatch ist eine optionale Anbindung an einen Dienst, den es nur in
+    # marktdienst ist eine optionale Anbindung an einen Dienst, den es nur in
     # dieser Installation gibt. Ohne Adresse und Schluessel hier abbrechen statt
     # eine Adresse ohne Wirt anzufragen (InvalidURL ist kein httpx.HTTPError und
     # kaeme als 500 heraus).
-    if not (settings.MARKTWATCH_BASE_URL and settings.MARKTWATCH_ENGINE_TOKEN):
+    if not (settings.MARKTDIENST_BASE_URL and settings.MARKTDIENST_ENGINE_TOKEN):
         raise DomainError(
-            "marktwatch ist nicht konfiguriert",
-            {"hinweis": "MARKTWATCH_BASE_URL und MARKTWATCH_ENGINE_TOKEN setzen, sonst bleibt der Marktwert leer"},
+            "marktdienst ist nicht konfiguriert",
+            {"hinweis": "MARKTDIENST_BASE_URL und MARKTDIENST_ENGINE_TOKEN setzen, sonst bleibt der Marktwert leer"},
         )
     from app.services.verkaufsstelle import _ruf
 

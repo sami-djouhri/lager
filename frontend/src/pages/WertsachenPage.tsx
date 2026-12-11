@@ -12,7 +12,7 @@ import SacheVerlauf from '../components/SacheVerlauf';
 import { useBereich, weg } from '../bereich/kontext';
 
 // Bereich „Technik & Sachen" (vorher „Wertsachen"): Einzelstücke mit Wert,
-// Kategorien, Verkaufsempfehlungen, Marktwert über marktwatch. Hat die Saganta-
+// Kategorien, Verkaufsempfehlungen, Marktwert über marktdienst. Hat die Saganta-
 // Assets-App abgelöst (RICHTUNG.md, Stufe 2). Platz und Verbleib seit Stufe 3;
 // Vermisst und Abgang (Verkauft, Weg) seit Stufe 7a, Verliehen folgt mit 7b.
 // Seit Stufe 4: Kennung S-0001 je Stück, Foto, Etiketten für Stücke ohne Strichcode.
@@ -82,16 +82,16 @@ function PlatzForm({ a, gruende, onFertig }: {
   );
 }
 
-// Stand in der Verkaufsstelle Marktwatch, wie er an der Sache steht.
-const MARKTWATCH_STATUS: Record<string, string> = {
-  offen: 'liegt in Marktwatch bereit',
-  inseriert: 'in Marktwatch inseriert',
-  reserviert: 'in Marktwatch reserviert',
-  medien: 'zum Verkauf, Marktwatch übernimmt',
+// Stand in der Verkaufsstelle Marktdienst, wie er an der Sache steht.
+const MARKTDIENST_STATUS: Record<string, string> = {
+  offen: 'liegt in Marktdienst bereit',
+  inseriert: 'in Marktdienst inseriert',
+  reserviert: 'in Marktdienst reserviert',
+  medien: 'zum Verkauf, Marktdienst übernimmt',
 };
 
-function inMarktwatch(a: ElectronicAssetOut): boolean {
-  return !!a.marktwatch && a.marktwatch in MARKTWATCH_STATUS;
+function inMarktdienst(a: ElectronicAssetOut): boolean {
+  return !!a.marktdienst && a.marktdienst in MARKTDIENST_STATUS;
 }
 
 function heute(): string {
@@ -187,7 +187,7 @@ export default function WertsachenPage() {
   const [angaben, setAngaben] = useState<number | null>(null);
   const [verlaufVon, setVerlaufVon] = useState<number | null>(null);
   // Adresse der Verkaufsstelle, sobald der Abgleich sagt, dass sie angebunden ist.
-  const [marktwatch, setMarktwatch] = useState<string | null>(null);
+  const [marktdienst, setMarktdienst] = useState<string | null>(null);
   const [mwLaeuft, setMwLaeuft] = useState<number | null>(null);
   const { schluessel, bereich } = useBereich();
   // Dieselbe Seite traegt Filme & Medien (Bauart `exemplar`): ohne Marktwert
@@ -222,24 +222,24 @@ export default function WertsachenPage() {
     if (exemplar) return;
     let aktiv = true;
     api.post<{ angebunden: boolean; geaendert?: number; zurueckgezogen?: number; adresse: string }>(
-      '/electronics/marktwatch/abgleich',
+      '/electronics/marktdienst/abgleich',
     ).then((r) => {
       if (!aktiv) return;
-      setMarktwatch(r.angebunden ? r.adresse : null);
+      setMarktdienst(r.angebunden ? r.adresse : null);
       if ((r.geaendert ?? 0) + (r.zurueckgezogen ?? 0) > 0) load();
     }).catch((err) => {
-      if (aktiv) setError(`Marktwatch: ${fehlertext(err)}`);
+      if (aktiv) setError(`Marktdienst: ${fehlertext(err)}`);
     });
     return () => {
       aktiv = false;
     };
   }, [exemplar, load]);
 
-  async function marktwatchKnopf(a: ElectronicAssetOut) {
+  async function marktdienstKnopf(a: ElectronicAssetOut) {
     setMwLaeuft(a.id);
     try {
-      const pfad = `/electronics/${a.id}/marktwatch`;
-      const neu = inMarktwatch(a)
+      const pfad = `/electronics/${a.id}/marktdienst`;
+      const neu = inMarktdienst(a)
         ? await api.del<ElectronicAssetOut>(pfad)
         : await api.post<ElectronicAssetOut>(pfad);
       setAssets((alle) => alle.map((x) => (x.id === neu.id ? neu : x)));
@@ -416,7 +416,7 @@ export default function WertsachenPage() {
                     ).concat([
                       a.platz_pfad,
                       a.sell_decision !== 'behalten' ? a.sell_decision : null,
-                      a.marktwatch ? MARKTWATCH_STATUS[a.marktwatch] ?? null : null,
+                      a.marktdienst ? MARKTDIENST_STATUS[a.marktdienst] ?? null : null,
                       a.purchase_price != null ? `gekauft für ${fmtEur(a.purchase_price)}` : null,
                     ]).filter(Boolean).map((t) => <span key={t as string} className="sache-teil">{t}</span>)}
                   </div>
@@ -475,27 +475,27 @@ export default function WertsachenPage() {
                       </button>
                     )}
                     {/* Nur mit Entscheid „verkaufen“/„Teileträger“ und nicht im Einsatz
-                        (`marktwatch_grund` leer); verkauft wird es erst in Marktwatch. */}
-                    {!exemplar && marktwatch && (inMarktwatch(a) || !a.marktwatch_grund) && (
-                      <button type="button" className="sache-griff" onClick={() => marktwatchKnopf(a)}
+                        (`marktdienst_grund` leer); verkauft wird es erst in Marktdienst. */}
+                    {!exemplar && marktdienst && (inMarktdienst(a) || !a.marktdienst_grund) && (
+                      <button type="button" className="sache-griff" onClick={() => marktdienstKnopf(a)}
                         disabled={mwLaeuft === a.id}>
                         <Icon name="pfeil" className="knopf-icon" />{' '}
                         {mwLaeuft === a.id ? '…'
-                          : inMarktwatch(a) ? 'Aus Marktwatch zurückziehen' : 'Zu Marktwatch'}
+                          : inMarktdienst(a) ? 'Aus Marktdienst zurückziehen' : 'Zu Marktdienst'}
                       </button>
                     )}
                     {/* Filme: derselbe Knopf schreibt die Entscheidung in medien, das an
-                        Marktwatch übergibt (Owner 2026-11-10). */}
-                    {exemplar && !a.marktwatch_grund && (
-                      <button type="button" className="sache-griff" onClick={() => marktwatchKnopf(a)}
+                        Marktdienst übergibt (Owner 2026-11-10). */}
+                    {exemplar && !a.marktdienst_grund && (
+                      <button type="button" className="sache-griff" onClick={() => marktdienstKnopf(a)}
                         disabled={mwLaeuft === a.id}>
                         <Icon name="pfeil" className="knopf-icon" />{' '}
-                        {mwLaeuft === a.id ? '…' : inMarktwatch(a) ? 'Doch behalten' : 'Verkaufen'}
+                        {mwLaeuft === a.id ? '…' : inMarktdienst(a) ? 'Doch behalten' : 'Verkaufen'}
                       </button>
                     )}
-                    {!exemplar && marktwatch && inMarktwatch(a) && (
-                      <a className="sache-griff" href={marktwatch} target="_blank" rel="noreferrer">
-                        Marktwatch öffnen
+                    {!exemplar && marktdienst && inMarktdienst(a) && (
+                      <a className="sache-griff" href={marktdienst} target="_blank" rel="noreferrer">
+                        Marktdienst öffnen
                       </a>
                     )}
                   </div>
@@ -569,7 +569,7 @@ export default function WertsachenPage() {
                     {[
                       `${a.abgang === 'verkauft' ? 'verkauft' : 'weg'} am ${fmtDatum(a.abgang_am)}`,
                       a.abgang_plattform,
-                      a.marktwatch === 'verkauft' ? 'über Marktwatch' : null,
+                      a.marktdienst === 'verkauft' ? 'über Marktdienst' : null,
                       a.purchase_price != null ? `gekauft für ${fmtEur(a.purchase_price)}` : null,
                     ].filter(Boolean).map((t) => <span key={t as string} className="sache-teil">{t}</span>)}
                   </div>

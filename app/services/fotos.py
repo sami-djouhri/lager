@@ -54,7 +54,7 @@ def bildplaetze(bereich: str | None, discs: int | None = None,
     Filme & Medien: bei mehreren Discs in einer Huelle ein Innenplatz je Disc
     (`innen`, `innen-2` …; Owner 2026-11-10: mehrere Discs koennen mehrere
     Innenbilder brauchen). Ein belegter Platz bleibt sichtbar, auch wenn die
-    Disc-Zahl spaeter sinkt. Marktwatch kennt dieselben Namen.
+    Disc-Zahl spaeter sinkt. Marktdienst kennt dieselben Namen.
     """
     plaetze = BILDPLAETZE.get(bereich or "", BILDPLAETZE_SONST)
     if bereich != "medien":

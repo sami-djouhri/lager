@@ -398,7 +398,7 @@ def bilder_senden(gesucht: list) -> int:
 
     Die Richtung bleibt „nur das Lager ruft medien": medien nennt in der
     Antwort auf den Abzug `[kennung, platz, name]` fuer Stuecke auf dem
-    Verkaufsweg und reicht sie an Marktwatch weiter. Ein Bild, das hier
+    Verkaufsweg und reicht sie an Marktdienst weiter. Ein Bild, das hier
     inzwischen ersetzt ist, fragt medien mit dem neuen Namen beim naechsten
     Abzug von selbst wieder an; fehlende Dateien werden uebersprungen.
     """

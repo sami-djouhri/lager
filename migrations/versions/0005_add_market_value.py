@@ -16,7 +16,7 @@ depends_on = None
 
 
 def upgrade() -> None:
-    # Marktwert (marktwatch-Median) getrennt von estimated_resale_value (manuell):
+    # Marktwert (marktdienst-Median) getrennt von estimated_resale_value (manuell):
     # zwei Quellen, zwei Spalten: nie gegenseitig überschreiben.
     op.add_column("electronic_asset", sa.Column("market_value_eur", sa.Float(), nullable=True))
     op.add_column("electronic_asset", sa.Column("market_value_at", sa.DateTime(), nullable=True))

@@ -1,13 +1,13 @@
-"""Verkaufsweg ueber Marktwatch (Entscheide 2026-11-08 und 2026-11-09).
+"""Verkaufsweg ueber Marktdienst (Entscheide 2026-11-08 und 2026-11-09).
 
-Marktwatch ist die Anlaufstelle fuer alle Verkaeufe. Der Knopf „zu Marktwatch"
+Marktdienst ist die Anlaufstelle fuer alle Verkaeufe. Der Knopf „zu Marktdienst"
 uebergibt eine Sache (`PUT /api/engine/v1/verkauf/<kennung>`, Token des
 Konsumenten `lager`); dort fuehrt der Owner Plattform, Preis, Inserat und
-Verkauf. Marktwatch ruft nie zurueck, das Lager holt die Rueckmeldung ab
+Verkauf. Marktdienst ruft nie zurueck, das Lager holt die Rueckmeldung ab
 (`GET /verkauf?geaendert_seit=`), und zwar **nur beim Oeffnen der Seite**
 (Owner: kein Hintergrundlauf):
 
-- `offen`/`inseriert`/`reserviert` stehen in `sache.marktwatch`,
+- `offen`/`inseriert`/`reserviert` stehen in `sache.marktdienst`,
 - `verkauft` wird der Abgang „verkauft" mit Datum, Erloes und Plattform,
 - `zurueckgezogen` leert nur die Markierung.
 
@@ -19,15 +19,15 @@ Einsatz ist.
 
 **Filme & Medien gehen ueber medien** (Owner 2026-11-10: Knopf im Lager, der
 medien schreibt). Derselbe Knopf setzt dort die Entscheidung „Verkaufen“ bzw.
-„Behalten“ (`POST /api/lager/verkaufen`), medien uebergibt an Marktwatch und
+„Behalten“ (`POST /api/lager/verkaufen`), medien uebergibt an Marktdienst und
 bucht den Verkauf; der Abgang kommt ueber `medien.abgaenge_abholen`. An der
 Sache steht `medien` (entschieden, Uebergabe laeuft) oder der Stand in
-Marktwatch, nachgezogen mit jeder Antwort auf den Abzug (`verkaufsweg_anwenden`).
-Der Abgleich hier laesst Filme aus: Marktwatch fuehrt sie unter `ex-<nr>`.
+Marktdienst, nachgezogen mit jeder Antwort auf den Abzug (`verkaufsweg_anwenden`).
+Der Abgleich hier laesst Filme aus: Marktdienst fuehrt sie unter `ex-<nr>`.
 
 Faellt eine uebergebene Sache aus dem Verkaufsweg (Entscheid zurueck auf
 behalten, in Einsatz genommen, Abgang von Hand), zieht der naechste Abgleich
-sie in Marktwatch zurueck.
+sie in Marktdienst zurueck.
 
 Verkaufen geht auch vor dem Einlagern (Entscheid 2026-11-21): liegt die
 Sache noch ohne Grund auf dem Shopfloor, bekommt sie mit dem Verkaufsweg den
@@ -35,9 +35,9 @@ Grund „Verkauf vorbereiten“ und wartet nicht mehr aufs Einlagern
 (`_grund_folgen`). Faellt sie aus dem Verkaufsweg, geht nur dieser Grund wieder
 weg. Einlagern bleibt jederzeit moeglich, der Entscheid bleibt dabei.
 `verkaufen` ist der eine Knopf dafuer (Shopfloor, Einbuchen): Film ueber medien,
-sonst Entscheid „verkaufen“ und gleich an Marktwatch.
+sonst Entscheid „verkaufen“ und gleich an Marktdienst.
 
-Marktwatch ist einbenutzig wie medien: der Weg ist nur im Mandanten offen,
+Marktdienst ist einbenutzig wie medien: der Weg ist nur im Mandanten offen,
 dem die Verkaufsstelle gehoert (`DEFAULT_OWNER_SUB`).
 """
 
@@ -59,13 +59,13 @@ from app.services.plaetze import protokolliere
 logger = get_logger(__name__)
 
 AKTIV = ("offen", "inseriert", "reserviert")
-# Film in medien auf „Verkaufen“, in Marktwatch (noch) nicht angekommen.
+# Film in medien auf „Verkaufen“, in Marktdienst (noch) nicht angekommen.
 MEDIEN = "medien"
 VERKAUFSWEG = ("verkaufen", "teiletraeger")
 GRUND = "verkauf_vorbereiten"
 PLATTFORM = {"ebay": "eBay", "kleinanzeigen": "Kleinanzeigen", "vinted": "Vinted",
              "ankauf": "Ankauf", "privat": "Privat"}
-GRENZE = 500  # Stuecke je Abruf in Marktwatch
+GRENZE = 500  # Stuecke je Abruf in Marktdienst
 
 # Bis wohin die Rueckmeldungen abgeholt sind. Prozess-Speicher: nach einem
 # Neustart holt der erste Abgleich alles noch einmal, und das aendert nichts,
@@ -74,7 +74,7 @@ _seit: str | None = None
 
 
 def konfiguriert() -> bool:
-    return bool(settings.MARKTWATCH_BASE_URL and settings.MARKTWATCH_ENGINE_TOKEN)
+    return bool(settings.MARKTDIENST_BASE_URL and settings.MARKTDIENST_ENGINE_TOKEN)
 
 
 def offen(db: Session) -> bool:
@@ -84,13 +84,13 @@ def offen(db: Session) -> bool:
 
 def _pruefe_offen(db: Session) -> None:
     if not konfiguriert():
-        raise DomainError("Marktwatch ist nicht angebunden (MARKTWATCH_ENGINE_TOKEN fehlt).", {})
+        raise DomainError("Marktdienst ist nicht angebunden (MARKTDIENST_ENGINE_TOKEN fehlt).", {})
     if not offen(db):
-        raise DomainError("Der Verkauf über Marktwatch ist nur im Konto des Owners offen.", {})
+        raise DomainError("Der Verkauf über Marktdienst ist nur im Konto des Owners offen.", {})
 
 
 def warum_nicht(s: Sache) -> str | None:
-    """Warum diese Sache nicht an Marktwatch gehen kann, oder None."""
+    """Warum diese Sache nicht an Marktdienst gehen kann, oder None."""
     from app.services.electronics import _ist_exemplar
 
     if s.abgang is not None:
@@ -106,27 +106,27 @@ def warum_nicht(s: Sache) -> str | None:
 
 
 def _ruf(methode: str, pfad: str, **kw) -> dict:
-    kw.setdefault("timeout", settings.MARKTWATCH_TIMEOUT_SEC)
+    kw.setdefault("timeout", settings.MARKTDIENST_TIMEOUT_SEC)
     try:
         antwort = httpx.request(
-            methode, f"{settings.MARKTWATCH_BASE_URL.rstrip('/')}/api/engine/v1{pfad}",
-            headers={"Authorization": f"Bearer {settings.MARKTWATCH_ENGINE_TOKEN}"}, **kw,
+            methode, f"{settings.MARKTDIENST_BASE_URL.rstrip('/')}/api/engine/v1{pfad}",
+            headers={"Authorization": f"Bearer {settings.MARKTDIENST_ENGINE_TOKEN}"}, **kw,
         )
     except httpx.HTTPError as fehler:
-        logger.warning("marktwatch_nicht_erreichbar", pfad=pfad, fehler=type(fehler).__name__)
-        raise DomainError("Marktwatch ist gerade nicht erreichbar.", {"spaeter": True}) from fehler
+        logger.warning("marktdienst_nicht_erreichbar", pfad=pfad, fehler=type(fehler).__name__)
+        raise DomainError("Marktdienst ist gerade nicht erreichbar.", {"spaeter": True}) from fehler
     if antwort.status_code in (401, 403):
         # Ein falscher Schluessel liest sich sonst wie ein toter Dienst.
-        raise DomainError(f"Marktwatch lehnt den Schlüssel des Lagers ab ({antwort.status_code}).", {})
+        raise DomainError(f"Marktdienst lehnt den Schlüssel des Lagers ab ({antwort.status_code}).", {})
     if antwort.status_code >= 400:
-        raise DomainError(f"Marktwatch antwortet {antwort.status_code}",
+        raise DomainError(f"Marktdienst antwortet {antwort.status_code}",
                           {"pfad": pfad, "status": antwort.status_code,
                            "antwort": antwort.text[:200]})
     return antwort.json() if antwort.content else {}
 
 
 def daten(s: Sache) -> dict:
-    """Was an Marktwatch geht. Kein Platz, kein Verbleib, keine Notiz."""
+    """Was an Marktdienst geht. Kein Platz, kein Verbleib, keine Notiz."""
     d: dict = {"bezeichnung": s.name[:300], "zustand": s.condition, "menge": 1}
     for feld, wert, laenge in (("warengruppe", s.category, 40), ("marke", s.brand, 100),
                                ("modell", s.model, 150)):
@@ -147,14 +147,14 @@ def _hole(db: Session, asset_id: int) -> Sache:
 
 
 def uebergeben(db: Session, asset_id: int) -> Sache:
-    """Eine Sache an Marktwatch geben (auch erneut, dann nur Angaben nachtragen)."""
+    """Eine Sache an Marktdienst geben (auch erneut, dann nur Angaben nachtragen)."""
     s = _hole(db, asset_id)
     if _film(s):
         return _ueber_medien(db, s, "verkaufen")
     _pruefe_offen(db)
     grund = warum_nicht(s)
     if grund:
-        raise DomainError(f"{s.kennung} kann nicht an Marktwatch: {grund}.", {"grund": grund})
+        raise DomainError(f"{s.kennung} kann nicht an Marktdienst: {grund}.", {"grund": grund})
     antwort = _ruf("PUT", f"/verkauf/{s.kennung}", json=daten(s))
     _anwenden(db, s, antwort)
     db.flush()
@@ -163,7 +163,7 @@ def uebergeben(db: Session, asset_id: int) -> Sache:
 
 def verkaufen(db: Session, asset_id: int) -> Sache:
     """Ein Knopf, auch vor dem Einlagern: Film ueber medien, sonst Entscheid
-    „verkaufen“ und, wenn Marktwatch angebunden ist, gleich uebergeben."""
+    „verkaufen“ und, wenn Marktdienst angebunden ist, gleich uebergeben."""
     s = _hole(db, asset_id)
     if _film(s):
         return _ueber_medien(db, s, "verkaufen")
@@ -190,9 +190,9 @@ def _grund_folgen(db: Session, s: Sache, alt: str | None) -> None:
 
     if s.verbleib != "shopfloor" or s.abgang is not None or GRUND not in gruende_fuer(s.bereich):
         return
-    if _unterwegs(s.marktwatch) and not _unterwegs(alt) and s.shopfloor_grund is None:
+    if _unterwegs(s.marktdienst) and not _unterwegs(alt) and s.shopfloor_grund is None:
         neu = GRUND
-    elif _unterwegs(alt) and not _unterwegs(s.marktwatch) and s.shopfloor_grund == GRUND:
+    elif _unterwegs(alt) and not _unterwegs(s.marktdienst) and s.shopfloor_grund == GRUND:
         neu = None
     else:
         return
@@ -210,7 +210,7 @@ def zurueckziehen(db: Session, asset_id: int) -> Sache:
     except DomainError as fehler:
         if (fehler.details or {}).get("status") != 404:
             raise
-        # Marktwatch kennt die Sache nicht (mehr): nur die Markierung loesen.
+        # Marktdienst kennt die Sache nicht (mehr): nur die Markierung loesen.
         antwort = {"status": "zurueckgezogen"}
     _anwenden(db, s, antwort)
     db.flush()
@@ -250,11 +250,11 @@ def _ueber_medien(db: Session, s: Sache, wahl: str) -> Sache:
     if stand.get("entscheidung") != "Verkaufen":
         neu = None
     else:
-        neu = stand.get("marktwatch") if stand.get("marktwatch") in AKTIV else MEDIEN
-    if neu != s.marktwatch:
-        alt = s.marktwatch
-        protokolliere(db, "sache", s.id, "marktwatch", alt, neu)
-        s.marktwatch = neu
+        neu = stand.get("marktdienst") if stand.get("marktdienst") in AKTIV else MEDIEN
+    if neu != s.marktdienst:
+        alt = s.marktdienst
+        protokolliere(db, "sache", s.id, "marktdienst", alt, neu)
+        s.marktdienst = neu
         _grund_folgen(db, s, alt)
     db.flush()
     return s
@@ -274,10 +274,10 @@ def verkaufsweg_anwenden(db: Session, weg: dict) -> int:
             continue
         stand = weg.get(s.kennung)
         neu = None if stand is None else (stand if stand in AKTIV else MEDIEN)
-        if neu != s.marktwatch:
-            alt = s.marktwatch
-            protokolliere(db, "sache", s.id, "marktwatch", alt, neu)
-            s.marktwatch = neu
+        if neu != s.marktdienst:
+            alt = s.marktdienst
+            protokolliere(db, "sache", s.id, "marktdienst", alt, neu)
+            s.marktdienst = neu
             _grund_folgen(db, s, alt)
             n += 1
     return n
@@ -287,14 +287,14 @@ def nachziehen(db: Session, s: Sache) -> None:
     """Nach einer Aenderung von Hand: faellt die Sache aus dem Verkaufsweg, gleich
     zurueckziehen. Scheitert das, holt es der naechste Abgleich nach; die
     Aenderung selbst ist dann schon gespeichert und bleibt."""
-    if s.marktwatch not in AKTIV or _film(s) or warum_nicht(s) is None or not offen(db):
+    if s.marktdienst not in AKTIV or _film(s) or warum_nicht(s) is None or not offen(db):
         return
     try:
         zurueckziehen(db, s.id)
         db.commit()
     except DomainError as fehler:
         db.rollback()
-        logger.warning("marktwatch_zurueckziehen_gescheitert", kennung=s.kennung,
+        logger.warning("marktdienst_zurueckziehen_gescheitert", kennung=s.kennung,
                        grund=str(fehler))
 
 
@@ -306,11 +306,11 @@ def _datum(wert) -> date | None:
 
 
 def _anwenden(db: Session, s: Sache, stand: dict) -> bool:
-    """Einen Stand aus Marktwatch an die Sache schreiben. True, wenn sich etwas aenderte."""
+    """Einen Stand aus Marktdienst an die Sache schreiben. True, wenn sich etwas aenderte."""
     from app.services.electronics import ElectronicAssetService
 
     status = stand.get("status")
-    alt = s.marktwatch
+    alt = s.marktdienst
     if status in AKTIV:
         neu = status
     elif status == "verkauft":
@@ -318,12 +318,12 @@ def _anwenden(db: Session, s: Sache, stand: dict) -> bool:
     elif status == "zurueckgezogen":
         neu = None
     else:
-        logger.warning("marktwatch_status_unbekannt", kennung=s.kennung, status=status)
+        logger.warning("marktdienst_status_unbekannt", kennung=s.kennung, status=status)
         return False
     if neu == alt:
         return False
-    protokolliere(db, "sache", s.id, "marktwatch", alt, neu)
-    s.marktwatch = neu
+    protokolliere(db, "sache", s.id, "marktdienst", alt, neu)
+    s.marktdienst = neu
     _grund_folgen(db, s, alt)
     # Nur beim Wechsel nach „verkauft" buchen: wer den Abgang danach von Hand
     # zuruecknimmt, bekommt ihn vom naechsten Abgleich nicht wieder, und ein
@@ -363,7 +363,7 @@ def abgleichen(db: Session) -> dict:
             break
 
     zurueck = 0
-    for s in db.execute(select(Sache).where(Sache.marktwatch.in_(AKTIV))).scalars().all():
+    for s in db.execute(select(Sache).where(Sache.marktdienst.in_(AKTIV))).scalars().all():
         if _film(s) or warum_nicht(s) is None:
             continue
         try:
@@ -371,12 +371,12 @@ def abgleichen(db: Session) -> dict:
             zurueck += 1
         except DomainError as fehler:
             # Schon verkauft (409) o. ae.: der naechste Abgleich bringt den Stand.
-            logger.warning("marktwatch_zurueckziehen_gescheitert", kennung=s.kennung,
+            logger.warning("marktdienst_zurueckziehen_gescheitert", kennung=s.kennung,
                            grund=str(fehler))
     db.flush()
     _seit = seit
     if geholt or zurueck:
-        logger.info("marktwatch_abgeglichen", geholt=geholt, geaendert=geaendert,
+        logger.info("marktdienst_abgeglichen", geholt=geholt, geaendert=geaendert,
                     zurueckgezogen=zurueck)
     return {"angebunden": True, "geholt": geholt, "geaendert": geaendert,
             "zurueckgezogen": zurueck,

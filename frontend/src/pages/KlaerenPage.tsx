@@ -20,14 +20,14 @@ function titel(s: SchrittOut): string {
 const ARTEN: Record<string, string> = {
   einbuchen: 'Einbuchen', lagern: 'Lagern', abschluss: 'Abschluss', ausbuchen: 'Ausbuchen',
   verbrauchen: 'Verbrauchen', posten: 'Quittung korrigieren', sache: 'Angaben', abgang: 'Abgang',
-  marktwatch: 'Verkaufen', titel: 'Titel ändern', foto: 'Foto', foto_weg: 'Foto entfernen',
+  marktdienst: 'Verkaufen', titel: 'Titel ändern', foto: 'Foto', foto_weg: 'Foto entfernen',
   produkt_neu: 'Neues Produkt', produkt: 'Produkt ändern', produkt_weg: 'Produkt löschen',
 };
 
 /* Feldnamen der API, wie der Konflikt sie nennt. Unbekannte stehen roh da. */
 const FELDER: Record<string, string> = {
   quantity: 'Menge', mhd: 'MHD', notes: 'Notiz', verbleib: 'Verbleib', discs: 'Discs',
-  discs_fehlen: 'fehlende Discs', name: 'Name', marktwatch: 'Verkauf', min_stock: 'Mindestbestand',
+  discs_fehlen: 'fehlende Discs', name: 'Name', marktdienst: 'Verkauf', min_stock: 'Mindestbestand',
   condition: 'Zustand', teil: 'Teil', edition: 'Edition', einband: 'Einband', medium: 'Medium',
   sell_decision: 'Entscheid', abgang: 'Abgang',
 };

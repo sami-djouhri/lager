@@ -319,9 +319,9 @@ class Sache(Base):
     abgang_am: Mapped[date | None] = mapped_column(Date, nullable=True)
     erloes: Mapped[float | None] = mapped_column(Float, nullable=True)
     abgang_plattform: Mapped[str | None] = mapped_column(String(60), nullable=True)
-    # Stand in der Verkaufsstelle Marktwatch (offen, inseriert, reserviert, verkauft),
+    # Stand in der Verkaufsstelle Marktdienst (offen, inseriert, reserviert, verkauft),
     # leer = nicht dort. Gesetzt nur von `app/services/verkaufsstelle.py`.
-    marktwatch: Mapped[str | None] = mapped_column(String(20), nullable=True, index=True)
+    marktdienst: Mapped[str | None] = mapped_column(String(20), nullable=True, index=True)
 
     purchase_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     purchase_price: Mapped[float | None] = mapped_column(Float, nullable=True)
@@ -336,7 +336,7 @@ class Sache(Base):
     desired_min_profit: Mapped[float | None] = mapped_column(Float, nullable=True)
     manual_pin: Mapped[int] = mapped_column(Integer, default=0, index=True)
 
-    # Live-Marktwert (marktwatch-Median), getrennt vom manuellen estimated_resale_value.
+    # Live-Marktwert (marktdienst-Median), getrennt vom manuellen estimated_resale_value.
     market_value_eur: Mapped[float | None] = mapped_column(Float, nullable=True)
     market_value_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 

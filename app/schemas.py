@@ -600,8 +600,8 @@ class ElectronicAssetOut(BaseModel):
     erloes: float | None = None
     abgang_plattform: str | None = None
     # Verkaufsstelle: Stand dort und warum der Knopf aus ist (None = er darf).
-    marktwatch: str | None = None
-    marktwatch_grund: str | None = None
+    marktdienst: str | None = None
+    marktdienst_grund: str | None = None
     # Nur bei Vermisstem: seit wann (aus dem Verlauf) und ob das Lager das
     # Ausbuchen vorschlaegt (`AUSBUCHEN_NACH_TAGEN`). Gebucht wird nie von selbst.
     vermisst_seit: datetime | None = None
@@ -1003,7 +1003,7 @@ class TitelTrefferOut(BaseModel):
 
 
 SCHRITT_ARTEN = ("einbuchen", "lagern", "abschluss",
-                 "ausbuchen", "verbrauchen", "posten", "sache", "abgang", "marktwatch", "titel",
+                 "ausbuchen", "verbrauchen", "posten", "sache", "abgang", "marktdienst", "titel",
                  "foto", "foto_weg", "produkt_neu", "produkt", "produkt_weg",
                  "platz_neu",
                  "inventur",

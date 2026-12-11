@@ -17,7 +17,7 @@ Konflikt (Owner 2026-11-11): steht ein Feld aus `vorher` beim Dienst heute
 anders, hat es seit dem Scan jemand anderes geaendert. Dann wird nichts
 ausgefuehrt, der Schritt wartet unter „Klaeren“ mit beiden Staenden, und erst
 `trotzdem: true` fuehrt ihn aus. Verglichen werden nur diese Felder, nicht
-`updated_at`: der Marktwatch-Abgleich und der medien-Spiegel beruehren Stuecke,
+`updated_at`: der Marktdienst-Abgleich und der medien-Spiegel beruehren Stuecke,
 ohne dass sich fuer den Owner etwas geaendert haette.
 
 Fotos haben kein `vorher`: das neuere Bild gewinnt, das alte liegt im Verlauf.
@@ -51,7 +51,7 @@ from app.schemas import (
 )
 from app.services.stock import StockService
 
-AKTIONEN = ("ausbuchen", "verbrauchen", "posten", "sache", "abgang", "marktwatch", "titel",
+AKTIONEN = ("ausbuchen", "verbrauchen", "posten", "sache", "abgang", "marktdienst", "titel",
             "foto", "foto_weg", "produkt_neu", "produkt", "produkt_weg", "platz_neu",
             "platz", "platz_weg",
             "inventur",
@@ -63,7 +63,7 @@ AKTIONEN = ("ausbuchen", "verbrauchen", "posten", "sache", "abgang", "marktwatch
 # Woraus ein im Keller entstandenes Ziel seine Nummer bekommt: Antwort-Schluessel
 # des gebuchten Schritts (Einbuchen nennt `sache` bzw. `posten`, Produkt anlegen `produkt`).
 _ZIEL = {"ausbuchen": "posten", "posten": "posten", "sache": "sache", "abgang": "sache",
-         "marktwatch": "sache", "verkaufen": "sache", "titel": "sache", "foto": "sache", "foto_weg": "sache",
+         "marktdienst": "sache", "verkaufen": "sache", "titel": "sache", "foto": "sache", "foto_weg": "sache",
          "produkt": "produkt", "produkt_weg": "produkt",
          "produkt_foto": "produkt", "produkt_foto_weg": "produkt",
          # Ein im Keller benanntes Fach (`platz_neu`) nennt sich in der Antwort `platz`.
@@ -410,14 +410,14 @@ def ausfuehren(db: Session, art: str, anfrage: dict, vor_commit: Callable[[], No
         body = AbgangIn.model_validate(felder)
         vor_commit()
         return {"art": "gebucht", "sache": _json(el.abgang_buchen(nummer, body, db))}
-    if art == "marktwatch":
+    if art == "marktdienst":
         vor_commit()
-        aus = el.marktwatch_uebergeben(nummer, db) if felder.get("uebergeben", True) \
-            else el.marktwatch_zurueckziehen(nummer, db)
+        aus = el.marktdienst_uebergeben(nummer, db) if felder.get("uebergeben", True) \
+            else el.marktdienst_zurueckziehen(nummer, db)
         return {"art": "gebucht", "sache": _json(aus)}
     if art == "verkaufen":
         # Wie der Knopf im Web-Shopfloor: Film ueber medien, sonst Entscheid
-        # „verkaufen“ und, wenn angebunden, gleich an Marktwatch.
+        # „verkaufen“ und, wenn angebunden, gleich an Marktdienst.
         vor_commit()
         return {"art": "gebucht", "sache": _json(el.verkaufen(nummer, db))}
     if art == "titel":

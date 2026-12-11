@@ -22,7 +22,7 @@ from app.services.plaetze import pfad
 WAS = {
     "angelegt": "Angelegt", "platz_id": "Platz", "verbleib": "Verbleib",
     "shopfloor_grund": "Grund", "abgang": "Abgang", "name": "Name", "titel_id": "Titel",
-    "foto": "Foto", "discs": "Discs", "marktwatch": "Marktwatch",
+    "foto": "Foto", "discs": "Discs", "marktdienst": "Marktdienst",
     "category": "Kategorie", "purchase_price": "Kaufpreis", "purchase_date": "Gekauft am",
     "estimated_resale_value": "Geschätzter Wert", "warranty_end": "Garantie bis",
     "teil": "Teil", "edition": "Edition", "einband": "Einband", "medium": "Medium",

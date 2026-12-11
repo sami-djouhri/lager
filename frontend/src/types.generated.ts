@@ -403,7 +403,7 @@ export interface paths {
          * @description Wertsachen-Portfolio: Kennzahlen + Kategorien + Verkaufsempfehlungen.
          *
          *     Ersetzt die saganta assets-App (Super-App-Merge Phase 3). Marktwert =
-         *     effective_market_value (marktwatch-Median, Fallback manueller Schätzwert).
+         *     effective_market_value (marktdienst-Median, Fallback manueller Schätzwert).
          */
         get: operations["portfolio_api_electronics_portfolio_get"];
         put?: never;
@@ -487,7 +487,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/electronics/marktwatch/abgleich": {
+    "/api/electronics/marktdienst/abgleich": {
         parameters: {
             query?: never;
             header?: never;
@@ -496,14 +496,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["marktwatch_abgleich_api_electronics_marktwatch_abgleich_post"];
+        post: operations["marktdienst_abgleich_api_electronics_marktdienst_abgleich_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/electronics/{asset_id}/marktwatch": {
+    "/api/electronics/{asset_id}/marktdienst": {
         parameters: {
             query?: never;
             header?: never;
@@ -512,9 +512,9 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["marktwatch_uebergeben_api_electronics__asset_id__marktwatch_post"];
-        /** Marktwatch Zurueckziehen */
-        delete: operations["marktwatch_zurueckziehen_api_electronics__asset_id__marktwatch_delete"];
+        post: operations["marktdienst_uebergeben_api_electronics__asset_id__marktdienst_post"];
+        /** Marktdienst Zurueckziehen */
+        delete: operations["marktdienst_zurueckziehen_api_electronics__asset_id__marktdienst_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2037,10 +2037,10 @@ export interface components {
             erloes?: number | null;
             /** Abgang Plattform */
             abgang_plattform?: string | null;
-            /** Marktwatch */
-            marktwatch?: string | null;
-            /** Marktwatch Grund */
-            marktwatch_grund?: string | null;
+            /** Marktdienst */
+            marktdienst?: string | null;
+            /** Marktdienst Grund */
+            marktdienst_grund?: string | null;
             /** Vermisst Seit */
             vermisst_seit?: string | null;
             /**
@@ -4824,7 +4824,7 @@ export interface operations {
             };
         };
     };
-    marktwatch_abgleich_api_electronics_marktwatch_abgleich_post: {
+    marktdienst_abgleich_api_electronics_marktdienst_abgleich_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -4844,7 +4844,7 @@ export interface operations {
             };
         };
     };
-    marktwatch_uebergeben_api_electronics__asset_id__marktwatch_post: {
+    marktdienst_uebergeben_api_electronics__asset_id__marktdienst_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -4875,7 +4875,7 @@ export interface operations {
             };
         };
     };
-    marktwatch_zurueckziehen_api_electronics__asset_id__marktwatch_delete: {
+    marktdienst_zurueckziehen_api_electronics__asset_id__marktdienst_delete: {
         parameters: {
             query?: never;
             header?: never;

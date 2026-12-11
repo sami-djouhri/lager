@@ -107,8 +107,8 @@ export default function ShopfloorPage() {
     setMeldung(null);
     try {
       const a = await api.post<ElectronicAssetOut>(`/electronics/${id}/verkaufen`);
-      setMeldung(a.marktwatch ? `${a.name}: zum Verkauf, Marktwatch übernimmt.`
-        : `${a.name}: Entscheid „verkaufen“ gesetzt (Marktwatch ist nicht angebunden).`);
+      setMeldung(a.marktdienst ? `${a.name}: zum Verkauf, Marktdienst übernimmt.`
+        : `${a.name}: Entscheid „verkaufen“ gesetzt (Marktdienst ist nicht angebunden).`);
       await laden();
     } catch (err) {
       setMeldung(fehlertext(err));

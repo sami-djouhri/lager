@@ -32,11 +32,11 @@ def ist_elektronik(a: Sache) -> bool:
 
 
 def verkauf_empfohlen(a: Sache) -> bool:
-    """Lohnt der Verkauf: Elektronik mit Marktwert von marktwatch ueber der
+    """Lohnt der Verkauf: Elektronik mit Marktwert von marktdienst ueber der
     Schwelle, nicht im Einsatz, nicht gepinnt.
 
     Owner 2026-11-21 (Stufe 9): beides zusammen, Kategorie Elektronik UND ein
-    Marktwert von marktwatch (`market_value_eur`). Ein von Hand geschaetzter Wert
+    Marktwert von marktdienst (`market_value_eur`). Ein von Hand geschaetzter Wert
     (`estimated_resale_value`) zaehlt fuer den Wert, nie fuer einen Vorschlag.
 
     Eine Stelle fuer die Portfolio-Seite und den Satz der Startseite

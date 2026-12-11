@@ -32,7 +32,7 @@ from app.services.electronics import (
     vermisst_seit,
 )
 from app.services import fotos, medien, verkaufsstelle
-from app.services.marktwatch import refresh_market_value
+from app.services.marktdienst import refresh_market_value
 from app.services.plaetze import ortstext, pfad
 from app.services.verlauf import eintraege as verlauf_eintraege
 
@@ -74,8 +74,8 @@ def _asset_out(asset: Sache, seit: dict[int, datetime] | None = None) -> Electro
         abgang_am=asset.abgang_am,
         erloes=asset.erloes,
         abgang_plattform=asset.abgang_plattform,
-        marktwatch=asset.marktwatch,
-        marktwatch_grund=verkaufsstelle.warum_nicht(asset),
+        marktdienst=asset.marktdienst,
+        marktdienst_grund=verkaufsstelle.warum_nicht(asset),
         usage_status=asset.usage_status,
         in_active_use=asset.in_active_use,
         purchase_date=asset.purchase_date,
@@ -168,7 +168,7 @@ def portfolio(db: Session = Depends(get_db)):
     """Wertsachen-Portfolio: Kennzahlen + Kategorien + Verkaufsempfehlungen.
 
     Ersetzt die saganta assets-App (Super-App-Merge Phase 3). Marktwert =
-    effective_market_value (marktwatch-Median, Fallback manueller Schätzwert).
+    effective_market_value (marktdienst-Median, Fallback manueller Schätzwert).
     """
     svc = ElectronicAssetService(db)
     assets, _total = svc.list_all(offset=0, limit=MAX_PAGE_LIMIT)
@@ -304,18 +304,18 @@ def abgang_zuruecknehmen(asset_id: int, db: Session = Depends(get_db)):
     return _asset_out(asset)
 
 
-@router.post("/marktwatch/abgleich")
-def marktwatch_abgleich(db: Session = Depends(get_db)):
+@router.post("/marktdienst/abgleich")
+def marktdienst_abgleich(db: Session = Depends(get_db)):
     """Rueckmeldungen der Verkaufsstelle holen. Die Seite ruft das beim Oeffnen
     (Owner 2026-11-09: kein Hintergrundlauf)."""
     ergebnis = verkaufsstelle.abgleichen(db)
     db.commit()
-    return ergebnis | {"adresse": settings.MARKTWATCH_WEB_URL}
+    return ergebnis | {"adresse": settings.MARKTDIENST_WEB_URL}
 
 
-@router.post("/{asset_id}/marktwatch", response_model=ElectronicAssetOut)
-def marktwatch_uebergeben(asset_id: int, db: Session = Depends(get_db)):
-    """Knopf „zu Marktwatch": dort fuehrt der Owner Plattform, Preis und Verkauf."""
+@router.post("/{asset_id}/marktdienst", response_model=ElectronicAssetOut)
+def marktdienst_uebergeben(asset_id: int, db: Session = Depends(get_db)):
+    """Knopf „zu Marktdienst": dort fuehrt der Owner Plattform, Preis und Verkauf."""
     asset = verkaufsstelle.uebergeben(db, asset_id)
     db.commit()
     db.refresh(asset)
@@ -331,8 +331,8 @@ def verkaufen(asset_id: int, db: Session = Depends(get_db)):
     return _asset_out(asset)
 
 
-@router.delete("/{asset_id}/marktwatch", response_model=ElectronicAssetOut)
-def marktwatch_zurueckziehen(asset_id: int, db: Session = Depends(get_db)):
+@router.delete("/{asset_id}/marktdienst", response_model=ElectronicAssetOut)
+def marktdienst_zurueckziehen(asset_id: int, db: Session = Depends(get_db)):
     asset = verkaufsstelle.zurueckziehen(db, asset_id)
     db.commit()
     db.refresh(asset)
@@ -363,9 +363,9 @@ def titel_aendern(asset_id: int, body: TitelAendernIn, db: Session = Depends(get
 def delete_asset(asset_id: int, db: Session = Depends(get_db)):
     svc = ElectronicAssetService(db)
     asset = svc.get(asset_id)
-    if asset and asset.marktwatch in verkaufsstelle.AKTIV:
-        # Sonst stuende in Marktwatch ein Inserat fuer eine Sache, die es hier nicht gibt.
-        raise DomainError(f"{asset.kennung} liegt in Marktwatch, erst dort zurückziehen.", {})
+    if asset and asset.marktdienst in verkaufsstelle.AKTIV:
+        # Sonst stuende in Marktdienst ein Inserat fuer eine Sache, die es hier nicht gibt.
+        raise DomainError(f"{asset.kennung} liegt in Marktdienst, erst dort zurückziehen.", {})
     war_medien = bool(asset and asset.bereich == medien.BEREICH)
     svc.delete(asset_id)
     db.commit()

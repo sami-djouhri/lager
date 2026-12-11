@@ -92,7 +92,7 @@ def test_alle_bereiche_ausser_filmen_sind_gebaut(client):
 
 
 def _mit_marktwert(client, db_session, wert, **felder):
-    """Eine Sache mit Marktwert von marktwatch (`market_value_eur`), wie ihn der Abgleich setzt."""
+    """Eine Sache mit Marktwert von marktdienst (`market_value_eur`), wie ihn der Abgleich setzt."""
     from app.models import Sache
     sid = client.post("/api/electronics", json=felder).json()["id"]
     db_session.get(Sache, sid).market_value_eur = wert
@@ -109,8 +109,8 @@ def test_technik_satz_zaehlt_wie_das_portfolio(client, db_session):
     assert satz["anzahl"] == len(empfohlen) == 1
 
 
-def test_vorschlag_nur_fuer_elektronik_mit_marktwatch_wert(client, db_session):
-    """Stufe 9 (Owner 2026-11-21): Wert fuer alle Sachen, Vorschlag nur Elektronik UND marktwatch."""
+def test_vorschlag_nur_fuer_elektronik_mit_marktdienst_wert(client, db_session):
+    """Stufe 9 (Owner 2026-11-21): Wert fuer alle Sachen, Vorschlag nur Elektronik UND marktdienst."""
     _mit_marktwert(client, db_session, 400, name="Sofa", category="Möbel", usage_status="reserve")
     _mit_marktwert(client, db_session, 300, name="Kreissäge", category="Werkzeug", usage_status="reserve")
     client.post("/api/electronics", json={"name": "Kamera", "category": "Elektronik",

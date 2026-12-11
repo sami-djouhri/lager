@@ -70,7 +70,7 @@ def test_angaben_genau_einmal_und_konflikt(client):
 
 
 def test_nur_die_eigenen_felder_zaehlen(client):
-    """Ein anderes Feld hat sich geaendert (z. B. Marktwatch-Abgleich): kein Konflikt."""
+    """Ein anderes Feld hat sich geaendert (z. B. Marktdienst-Abgleich): kein Konflikt."""
     s = _sache(client)
     client.put(f"/api/electronics/{s['id']}", json={"brand": "Bosch"})
     a = _senden(client, "aktion-0001", "sache", id=s["id"], felder={"notes": "ok"},
@@ -169,14 +169,14 @@ def test_posten_korrigieren_mit_konflikt(client):
     assert b["status"] == "klaeren"
 
 
-def test_marktwatch_weg_ist_spaeter(client):
-    """Marktwatch nicht erreichbar: 503, nichts gespeichert, die App sendet spaeter."""
+def test_marktdienst_weg_ist_spaeter(client):
+    """Marktdienst nicht erreichbar: 503, nichts gespeichert, die App sendet spaeter."""
     from app.domain import DomainError
 
     s = _sache(client)
     with patch("app.services.verkaufsstelle.uebergeben",
-               side_effect=DomainError("Marktwatch ist gerade nicht erreichbar.", {"spaeter": True})):
-        r = client.post("/api/schritte", json={"schluessel": "aktion-0001", "art": "marktwatch",
+               side_effect=DomainError("Marktdienst ist gerade nicht erreichbar.", {"spaeter": True})):
+        r = client.post("/api/schritte", json={"schluessel": "aktion-0001", "art": "marktdienst",
                                                "anfrage": {"id": s["id"], "felder": {"uebergeben": True}}})
     assert r.status_code == 503
     assert client.get("/api/schritte/aktion-0001").status_code == 422
@@ -313,7 +313,7 @@ def test_produkt_foto_offline(client, foto_ablage):
 
 
 def test_verkaufen_aus_dem_shopfloor_der_app(client):
-    """Schritt `verkaufen` wie der Web-Knopf: ohne Marktwatch nur der Entscheid, genau einmal."""
+    """Schritt `verkaufen` wie der Web-Knopf: ohne Marktdienst nur der Entscheid, genau einmal."""
     s = _sache(client)
     a = _senden(client, "aktion-0001", "verkaufen", id=s["id"])
     assert a["status"] == "erledigt", a

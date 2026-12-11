@@ -194,8 +194,8 @@ export default function StueckAngaben({ a, exemplar, kategorien = [], onNeu, onF
             </label>
           </div>
           <p className="form-hinweis">
-            Der geschätzte Wert zählt für die Summe, wenn marktwatch nichts gefunden hat.
-            Verkaufen schlägt das Lager nur Elektronik mit einem Marktwert von marktwatch vor.
+            Der geschätzte Wert zählt für die Summe, wenn marktdienst nichts gefunden hat.
+            Verkaufen schlägt das Lager nur Elektronik mit einem Marktwert von marktdienst vor.
           </p>
           {wertUngueltig && <p className="error">Preis und Wert als Zahl ab 0, leer heißt unbekannt.</p>}
           <div className="inline-form-actions">

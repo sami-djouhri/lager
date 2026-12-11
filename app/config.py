@@ -25,21 +25,21 @@ class Settings(BaseSettings):
 
     LAGER_HEADERLOS_SCHREIBER: str = ""
 
-    # marktwatch (node1, cross-host → Host-IP; Container-DNS gilt nur same-network)
-    # Optionale Anbindung an marktwatch (Marktwert von Elektronik). Leer =
+    # marktdienst (node1, cross-host → Host-IP; Container-DNS gilt nur same-network)
+    # Optionale Anbindung an marktdienst (Marktwert von Elektronik). Leer =
     # Merkmal aus, der Marktwert bleibt dann leer. Adresse gehoert in die .env:
     # sie zeigt auf einen Rechner, den es nur in dieser Installation gibt.
-    MARKTWATCH_BASE_URL: str = ""
-    MARKTWATCH_TIMEOUT_SEC: float = 30.0
-    # X-API-Key für marktwatch; Wert liegt NUR in der host-kanonischen .env
-    MARKTWATCH_API_KEY: str = ""
-    MARKTWATCH_CACHE_TTL_MINUTES: int = 720
+    MARKTDIENST_BASE_URL: str = ""
+    MARKTDIENST_TIMEOUT_SEC: float = 30.0
+    # X-API-Key für marktdienst; Wert liegt NUR in der host-kanonischen .env
+    MARKTDIENST_API_KEY: str = ""
+    MARKTDIENST_CACHE_TTL_MINUTES: int = 720
     # Verkaufsstelle (Engine `/api/engine/v1/verkauf`, Konsument `lager`). Token NUR
-    # in der .env, angelegt von marktwatch `scripts/engine-token-anlegen.sh lager`.
-    # Leer => der Knopf „zu Marktwatch" bleibt aus.
-    MARKTWATCH_ENGINE_TOKEN: str = ""
-    # Wohin der Verweis im Browser fuehrt (der Dienst ruft ueber MARKTWATCH_BASE_URL).
-    MARKTWATCH_WEB_URL: str = "https://marktwatch.home.arpa"
+    # in der .env, angelegt von marktdienst `scripts/engine-token-anlegen.sh lager`.
+    # Leer => der Knopf „zu Marktdienst" bleibt aus.
+    MARKTDIENST_ENGINE_TOKEN: str = ""
+    # Wohin der Verweis im Browser fuehrt (der Dienst ruft ueber MARKTDIENST_BASE_URL).
+    MARKTDIENST_WEB_URL: str = "https://marktdienst.home.arpa"
     # Marktwert >= Threshold + nicht in aktiver Nutzung => Verkaufsempfehlung (Portfolio)
     RESALE_THRESHOLD_EUR: float = 50.0
 

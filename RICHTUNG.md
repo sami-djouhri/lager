@@ -15,7 +15,7 @@
   Lebensmittel sind der Demo-Seed vom Februar, im Alltag lief das Lager nicht.
 - `saganta-assets` + `saganta-assets-api`: 10 Zeilen, **alle** Spiegel der
   Lager-Elektronik, **0** selbst angelegt. Auflösen verliert keine Daten. Den
-  Marktwert hat das Lager schon selbst (`app/services/marktwatch.py`).
+  Marktwert hat das Lager schon selbst (`app/services/marktdienst.py`).
 - Der Entscheid „assets wird in lager eingebaut" stand seit dem 24.10. nur in
   einer Notiz in `wake-gateway/host/services.json`.
 
@@ -76,7 +76,7 @@ als **Liste zum Bestätigen** (je Stück Vermisst / Shopfloor / woanders).
 Nichts wird von selbst gebucht.
 
 **Wert und Verkauf für alle Einzelstücke**, nicht nur Elektronik: Kaufpreis,
-Marktwert über marktwatch, Verkaufsvorschläge. Was im Einsatz ist, wird nie
+Marktwert über marktdienst, Verkaufsvorschläge. Was im Einsatz ist, wird nie
 vorgeschlagen (der bisherige `usage_status`-Schutz).
 
 **Die Einkaufsliste wird eine eigene App**, auch nativ für Android. Sie steht
@@ -301,7 +301,7 @@ kommen die Läufe und der Medienbereich direkt nach dem Grundmodell.
 | 7a ✅ | **Vermisst, Abgang** | Vermisst, Verkauft/Weg für Sachen |
 | 7b | **Verliehen** (nach Saganta Kontakte) | Verliehen an einen Kontakt, Mahnliste aus dem Verlauf als Kachelsatz |
 | 8 ✅ | **Inventur je Fach** | Fach scannen, Stücke scannen, Vorrat mit Menge; alles auf die Bestätigungsliste. Web + API seit 2026-11-14, App folgt App seit 0.26.0 (2026-11-21), auch über alle Fächer eines Regals oder Raums |
-| 9 ✅ | **Wert für alle Sachen** | Kaufpreis, Marktwert und Schutz „Im Einsatz" über jede Kategorie außer Filme & Medien; Vorschläge bleiben bei der Elektronik Seit 2026-11-21: Formular in Web und App; Vorschlag nur Elektronik mit marktwatch-Wert (Owner) |
+| 9 ✅ | **Wert für alle Sachen** | Kaufpreis, Marktwert und Schutz „Im Einsatz" über jede Kategorie außer Filme & Medien; Vorschläge bleiben bei der Elektronik Seit 2026-11-21: Formular in Web und App; Vorschlag nur Elektronik mit marktdienst-Wert (Owner) |
 
 Bereiche, deren Bauart noch nicht gebaut ist, stehen auf der Startseite
 **ausgegraut mit der Stufe, die sie öffnet**. Eine Kachel, die in eine leere
