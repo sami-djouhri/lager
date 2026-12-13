@@ -55,12 +55,15 @@ async def einbuchen_ausfuehren(body: EinbuchenIn, db: Session,
     """`vor_commit` haengt den Schritt aus dem Postausgang in dieselbe
     Transaktion wie die Buchung (`routes_schritte.py`): beides oder keins."""
     vorschlag: str | None = None
+    disc_offen = False
     if _film_erkennen(body, db):
         erkannt = await erkennung.film(db, body.code.strip(), db.info.get("owner_sub") or "")
         if isinstance(erkannt, erkennung.Treffer):
             body = body.model_copy(update={"name": erkannt.titel, "tt": erkannt.tt})
         elif isinstance(erkannt, erkennung.Vorschlag):
             vorschlag = erkannt.titel
+        elif erkannt == erkennung.OFFEN:
+            disc_offen = True
         elif erkannt is None:
             if vor_commit:
                 vor_commit()
@@ -68,7 +71,7 @@ async def einbuchen_ausfuehren(body: EinbuchenIn, db: Session,
             return EinbuchenOut(art="name_fehlt", code=body.code.strip(), hinweis=erkennung.KONVOLUT,
                                 werk_waehlen=True, konvolut=True)
     body = _angaben_vorbelegen(body, db)
-    erg = await run_in_threadpool(LaufService(db).einbuchen, body)
+    erg = await run_in_threadpool(LaufService(db, disc_offen=disc_offen).einbuchen, body)
     if vor_commit:
         vor_commit()
     db.commit()

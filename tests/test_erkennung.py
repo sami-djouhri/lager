@@ -76,14 +76,108 @@ def test_das_jahr_entscheidet_zwischen_original_und_remake(client, katalog):
     assert erg["art"] == "neu" and erg["sache"]["name"] == "Nachtfalke"
 
 
-def test_quelle_gestoert_ist_weder_erkannt_noch_konvolut(client, katalog):
+def test_quelle_gestoert_bucht_sofort_mit_platzhalter(client, katalog):
+    """Owner 2026-12-13: Hunderte DVDs am Stueck, gedrosselt heisst nicht anhalten.
+    Die Disc wird gebucht, nichts muss spaeter aus dem Stapel gesucht werden."""
+    from app.services import medien
     with _upc("fehler"):
         erg = _ein(client, code=EAN)
-    assert erg["art"] == "name_fehlt" and not erg["konvolut"]
-    # Nichts gemerkt: beim naechsten Scan wird wieder gefragt.
+    assert erg["art"] == "neu" and erg["titel_offen"] is True and not erg["konvolut"]
+    assert erg["sache"]["name"] == medien.disc_platzhalter(EAN)
+    # Nichts gemerkt: der Nachtrag fragt spaeter noch einmal.
+    with _upc("fehler"):
+        zweite = _ein(client, code=EAN)
+    assert zweite["art"] == "bekannt"
+    with _upc("fehler"):
+        zweite = _ein(client, code=EAN, bestaetigt=True)
+    assert zweite["art"] == "neu" and zweite["sache"]["name"] == medien.disc_platzhalter(EAN), \
+        "ein zweites Stueck zur Platzhalter-Disc bleibt Platzhalter, statt nach dem Titel zu fragen"
+
+
+def _nachtrag(db_session):
+    from app.services import medien
+    medien._DISC_ERLEDIGT.clear()
+    return medien.titel_nachtragen(db_session)
+
+
+def _platzhalter(client):
+    with _upc("fehler"):
+        return _ein(client, code=EAN)["sache"]["id"]
+
+
+def _sache(db_session, sid):
+    from app.models import Sache
+    db_session.expire_all()
+    return db_session.get(Sache, sid)
+
+
+def test_nachtrag_bucht_das_eindeutige_werk(client, katalog, db_session):
+    sid = _platzhalter(client)
+    with _upc("gefunden", "Nachtfalke", 1995) as upc:
+        assert _nachtrag(db_session) == 1
+    s = _sache(db_session, sid)
+    assert s.name == "Nachtfalke" and s.titel_id is not None
+    assert upc.await_args.kwargs.get("lauf") is False, "der Nachtrag laesst dem Lauf Vorrang"
+    # Gelernt: der naechste Scan desselben Strichcodes fragt niemanden mehr.
+    assert erkennung._aus_tabelle(db_session, EAN).tt == "tt9000001"
+
+
+def test_nachtrag_mehrdeutig_macht_den_namen_lesbar(client, katalog, db_session):
+    katalog.werke["tt9999001"] = {"titel": "Nachtfalke", "typ": "Film", "jahr": "1986"}
+    sid = _platzhalter(client)
+    with _upc("gefunden", "Nachtfalke"):
+        assert _nachtrag(db_session) == 0
+    s = _sache(db_session, sid)
+    assert s.name == "Nachtfalke" and s.titel_huelle == "Nachtfalke" and s.titel_id is None
+
+
+def test_nachtrag_unbekannt_fragt_nie_wieder(client, katalog, db_session):
+    from app.services import medien
+    sid = _platzhalter(client)
     with _upc("unbekannt") as upc:
-        _ein(client, code=EAN)
+        _nachtrag(db_session)
+        _nachtrag(db_session)
     assert upc.await_count == 1
+    assert _sache(db_session, sid).name == medien.disc_platzhalter(EAN)
+
+
+def test_nachtrag_gedrosselt_laesst_die_disc_stehen(client, katalog, db_session):
+    from app.services import medien
+    sid = _platzhalter(client)
+    with _upc("fehler"):
+        assert _nachtrag(db_session) == 0
+    assert _sache(db_session, sid).name == medien.disc_platzhalter(EAN)
+    with _upc("gefunden", "Nachtfalke", 1995):
+        assert _nachtrag(db_session) == 1, "beim naechsten Takt geht es weiter"
+
+
+def test_drossel_sechs_je_minute_und_reset_aus_dem_kopf(monkeypatch):
+    from app.services import barcode
+    d = barcode.UpcDrossel()
+    jetzt = [1000.0]
+    monkeypatch.setattr(barcode.time, "time", lambda: jetzt[0])
+    assert all(d.nehmen() for _ in range(6))
+    assert not d.nehmen(), "die siebte Abfrage in der Minute geht gar nicht erst raus"
+    jetzt[0] += 61
+    assert d.nehmen()
+    d.antwort(200, {"x-ratelimit-remaining": "0", "x-ratelimit-reset": str(jetzt[0] + 3600)})
+    jetzt[0] += 120
+    assert not d.nehmen(), "Tageskontingent leer: gesperrt bis zum Reset"
+    jetzt[0] += 3600
+    assert d.nehmen()
+    d.antwort(429, {})
+    assert not d.nehmen()
+
+
+def test_drossel_hintergrund_wartet_auf_ruhe_im_lauf(monkeypatch):
+    from app.services import barcode
+    d = barcode.UpcDrossel()
+    jetzt = [1000.0]
+    monkeypatch.setattr(barcode.time, "time", lambda: jetzt[0])
+    assert d.nehmen(lauf=True)
+    assert not d.nehmen(lauf=False), "gerade wird gescannt"
+    jetzt[0] += d.LAUF_RUHE_SEC + 1
+    assert d.nehmen(lauf=False)
 
 
 def test_mit_namen_oder_isbn_keine_erkennung(client, katalog):
@@ -125,3 +219,17 @@ def test_ein_teil_des_titels_bucht_nie_einen_anderen_film(client, katalog):
     with _upc("gefunden", "Sternenwind - Episode I"):
         erg = _ein(client, code=EAN)
     assert erg["art"] == "name_fehlt" and erg["vorschlag"]["name"] == "Sternenwind - Episode I"
+
+
+def test_titel_fehlt_liste_und_titel_aendern_lernt_den_strichcode(client, katalog, db_session):
+    """Owner 2026-12-13 am Schreibtisch,
+    ohne die Disc aus dem Stapel zu suchen."""
+    sid = _platzhalter(client)
+    with _upc("gefunden", "Nachtfalke", 1995):
+        _ein(client, code="4000000000020", name="Drei Nachbarn und ein Hund")
+    offen = client.get("/api/electronics", params={"bereich": "medien", "titel_offen": True}).json()["items"]
+    assert [s["id"] for s in offen] == [sid]
+    r = client.post(f"/api/electronics/{sid}/titel", json={"tt": "tt9000001"})
+    assert r.status_code == 200 and r.json()["name"] == "Nachtfalke"
+    assert client.get("/api/electronics", params={"bereich": "medien", "titel_offen": True}).json()["items"] == []
+    assert erkennung._aus_tabelle(db_session, EAN).tt == "tt9000001"

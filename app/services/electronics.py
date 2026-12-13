@@ -108,6 +108,7 @@ class ElectronicAssetService:
         q: str | None = None,
         bereich: str = "technik",
         abgegangen: bool = False,
+        titel_offen: bool = False,
         offset: int = 0,
         limit: int = 200,
     ) -> tuple[list[Sache], int]:
@@ -117,6 +118,8 @@ class ElectronicAssetService:
         # Abgegangenes faellt aus jeder Liste (Stufe 7a); `abgegangen=True`
         # ist die Gegenliste „was hatte ich mal".
         stmt = stmt.where(Sache.abgang.is_not(None) if abgegangen else Sache.im_bestand())
+        if titel_offen:
+            stmt = stmt.where(Sache.titel_id.is_(None))
         if status:
             stmt = stmt.where(Sache.status == status)
         if category:
@@ -379,18 +382,6 @@ class ElectronicAssetService:
         asset.abgang = asset.abgang_am = asset.erloes = asset.abgang_plattform = None
         self.db.flush()
         return asset
-
-    def sell_candidates(self) -> list[Sache]:
-        stmt = (
-            select(Sache)
-            .where(
-                Sache.im_bestand(),
-                Sache.status == "aktiv",
-                Sache.sell_decision.in_(("verkaufen", "pruefen", "teiletraeger")),
-            )
-            .order_by(Sache.sell_decision.desc(), Sache.name)
-        )
-        return self.db.execute(stmt).scalars().all()
 
     def _check_unique(self, *, serial: str | None, current_id: int | None = None) -> None:
         """Nur die Seriennummer ist eindeutig.

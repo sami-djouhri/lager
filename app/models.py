@@ -614,7 +614,7 @@ class Papierkorb(Base):
     „Rueckgaengig-Leiste plus 30 Tage Papierkorb". Die Zeile wird wie bisher
     geloescht und hier als JSON abgelegt (Mechanik in `app/papierkorb_mechanik.py`,
     abgeglichene Kopie aus saganta), zurueck kommt sie mit derselben Nummer;
-    Kennungen werden ohnehin nie neu vergeben. Fotos bleiben auf der Platte,
+    neu Angelegtes ueberspringt Nummern im Korb (`_nummer_nicht_wiedervergeben` unten). Fotos bleiben auf der Platte,
     bis der Eintrag faellt (`daten.fotos`), sonst kaeme die Sache ohne Bild zurueck.
     """
 
@@ -630,3 +630,50 @@ class Papierkorb(Base):
     titel: Mapped[str] = mapped_column(String(300), nullable=False, default="")
     daten: Mapped[str] = mapped_column(Text, nullable=False)
     geloescht_am: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True)
+
+
+from sqlalchemy import event, text  # noqa: E402
+from sqlalchemy.orm import Session, object_session  # noqa: E402
+
+_KORB_ART = {Product: "produkt", StockEntry: "posten", Sache: "sache", Platz: "platz"}
+
+
+def _hoechste_im_korb(connection, modell) -> int:
+    if modell is ConsumptionEvent:
+        sql = ("SELECT MAX(CAST(json_extract(v.value, '$.id') AS INTEGER)) "
+               "FROM papierkorb, json_each(papierkorb.daten, '$.verbrauch') AS v "
+               "WHERE papierkorb.art = 'posten'")
+        return connection.execute(text(sql)).scalar() or 0
+    return connection.execute(
+        text("SELECT MAX(CAST(alte_id AS INTEGER)) FROM papierkorb WHERE art = :art"),
+        {"art": _KORB_ART[modell]},
+    ).scalar() or 0
+
+
+_MERKER = "_nummern_im_flush"
+
+
+def _nummer_nicht_wiedervergeben(mapper, connection, ziel) -> None:
+    if ziel.id is not None or connection.dialect.name != "sqlite":
+        return
+    sitzung = object_session(ziel)
+    merker = sitzung.info.setdefault(_MERKER, {}) if sitzung is not None else {}
+    tabelle = mapper.local_table
+    zuletzt = merker.get(tabelle.name, 0)
+    korb = _hoechste_im_korb(connection, mapper.class_)
+    if not korb and not zuletzt:
+        return
+    hoch = connection.execute(text(f"SELECT MAX(id) FROM {tabelle.name}")).scalar() or 0
+    if korb > hoch or zuletzt:
+        ziel.id = max(korb, hoch, zuletzt) + 1
+        merker[tabelle.name] = ziel.id
+
+
+def _merker_leeren(sitzung, *_args) -> None:
+    sitzung.info.pop(_MERKER, None)
+
+
+for _modell in (*_KORB_ART, ConsumptionEvent):
+    event.listen(_modell, "before_insert", _nummer_nicht_wiedervergeben)
+event.listen(Session, "after_flush", _merker_leeren)
+event.listen(Session, "after_soft_rollback", _merker_leeren)

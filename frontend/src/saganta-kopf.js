@@ -1,7 +1,7 @@
 /* ERZEUGT, NICHT VON HAND AENDERN.
  *
  * Quellen: saganta/packages/ui/src/apps.ts, packages/ui/src/components/Icon.svelte,
- * packages/design-tokens/src/theme.css (Pruefsumme c19221f7bb50)
+ * packages/design-tokens/src/theme.css (Pruefsumme 776618494b21)
  * Werkzeug: saganta/scripts/kopf-erzeugen.py --schreiben
  *
  * Der Saganta-Kopf fuer Dienste ausserhalb der SvelteKit-Suite, Gegenstueck
@@ -81,7 +81,7 @@
   },
   {
     "id": "news",
-    "name": "News",
+    "name": "Nachrichten",
     "beschreibung": "Nachrichtenquellen und das persönliche Briefing.",
     "icon": "newspaper",
     "sub": "news",
@@ -91,7 +91,7 @@
   },
   {
     "id": "projectdeck",
-    "name": "ProjectDeck",
+    "name": "Projekte",
     "beschreibung": "Projekte, Entscheidungen, Portfolio.",
     "icon": "layout-dashboard",
     "sub": "projectdeck",

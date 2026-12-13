@@ -417,50 +417,6 @@ class ForecastItemOut(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Meal Plan
-# ---------------------------------------------------------------------------
-
-class MealPlanRequest(BaseModel):
-    recipe_ids: list[str]
-    servings: int = Field(default=2, ge=1, le=100)
-
-
-class MealPlanShoppingItem(BaseModel):
-    product_id: int
-    product_name: str
-    needed: float
-    available: float
-    missing: float
-    unit: str
-
-
-class MealPlanMissingProduct(BaseModel):
-    product_id: int | None
-    product_name: str
-    needed: float
-    unit: str
-
-
-class MealPlanRecipe(BaseModel):
-    recipe_id: str
-    name: str
-    servings: int
-
-
-class MealPlanResponse(BaseModel):
-    requested: list[MealPlanRecipe]
-    shopping_list: list[MealPlanShoppingItem]
-    missing_stock: list[MealPlanMissingProduct]
-
-
-class RecipeOut(BaseModel):
-    id: str
-    name: str
-    servings_default: int
-    ingredients: list[dict]
-
-
-# ---------------------------------------------------------------------------
 # Electronic Assets
 # ---------------------------------------------------------------------------
 
@@ -639,19 +595,6 @@ class ElectronicAssetOut(BaseModel):
     updated_at: datetime
 
     model_config = {"from_attributes": True}
-
-
-class SellRecommendationOut(BaseModel):
-    asset_id: int
-    name: str
-    decision: str
-    reason: str
-    purchase_price: float | None
-    estimated_resale_value: float | None
-    estimated_profit: float | None
-    warranty_days_left: int | None = None
-    ebay_watch_query: str | None = None
-    usage_status: str | None = None
 
 
 class MarketValueUpdateOut(BaseModel):

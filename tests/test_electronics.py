@@ -22,9 +22,8 @@ def test_create_electronic_asset_auto_sell_candidate(client):
     assert data["estimated_profit"] == 20.0
     assert data["external_refs"]["old_snipe_id"] == 123
 
-    candidates = client.get("/api/electronics/sell-candidates").json()
-    assert len(candidates) == 1
-    assert candidates[0]["decision"] == "verkaufen"
+    candidates = client.get("/api/electronics", params={"sell_decision": "verkaufen"}).json()["items"]
+    assert [c["sell_decision"] for c in candidates] == ["verkaufen"]
 
 
 def test_active_bid_style_asset_can_be_kept_manually(client):
@@ -91,7 +90,7 @@ def test_alter_aktiver_usage_status_wird_im_einsatz_und_schuetzt(client):
     assert "host_name" not in data
     assert data["sell_reason"] == "Im Einsatz"
 
-    candidates = client.get("/api/electronics/sell-candidates").json()
+    candidates = client.get("/api/electronics", params={"sell_decision": "verkaufen"}).json()["items"]
     assert candidates == []
 
 

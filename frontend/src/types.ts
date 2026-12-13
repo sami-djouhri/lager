@@ -44,11 +44,6 @@ export type PortfolioOut = Schemas['PortfolioOut'];
 export type MarketValueUpdateOut = Schemas['MarketValueUpdateOut'];
 export type ShoppingSuggestionOut = Schemas['ShoppingSuggestionOut'];
 export type ForecastItemOut = Schemas['ForecastItemOut'];
-export type RecipeOut = Schemas['RecipeOut'];
-export type MealPlanRequest = Schemas['MealPlanRequest'];
-export type MealPlanResponse = Schemas['MealPlanResponse'];
-export type MealPlanShoppingItem = Schemas['MealPlanShoppingItem'];
-export type MealPlanMissingProduct = Schemas['MealPlanMissingProduct'];
 
 // BarcodeResult ist im Backend kein Pydantic-Schema (dynamisches dict im barcode-Endpoint),
 // daher hier explizit als Frontend-Modell: bleibt manuell in Sync mit app/api/routes_barcode.py.

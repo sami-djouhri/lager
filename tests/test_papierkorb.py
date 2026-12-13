@@ -81,3 +81,22 @@ def test_bereinigung_nach_30_tagen(client, db_session):
 def test_kontoloeschung_kennt_den_papierkorb():
     from app.konto import PLAN
     assert "papierkorb" in [s.tabelle for s in PLAN.schritte]
+
+
+def test_neues_bekommt_nicht_die_nummer_aus_dem_papierkorb(client):
+    """Befund 2026-12-12: SQLite vergab die Nummer des zuletzt
+    geloeschten Postens neu, danach liess er sich nicht mehr zurueckholen."""
+    p = client.post("/api/products", json={"name": "Reis", "default_unit": "g"}).json()
+    alt = client.post("/api/stock", json={"product_id": p["id"], "quantity": 500, "unit": "g"}).json()
+    assert client.delete(f"/api/stock/{alt['id']}").status_code == 204
+    neu = client.post("/api/stock", json={"product_id": p["id"], "quantity": 200, "unit": "g"}).json()
+    assert neu["id"] != alt["id"]
+    assert _zurueck(client, "posten", alt["id"])["id"] == alt["id"]
+
+
+def test_neues_produkt_nach_geloeschtem_hoechsten(client):
+    a = client.post("/api/products", json={"name": "Mehl", "default_unit": "g"}).json()
+    assert client.delete(f"/api/products/{a['id']}").status_code in (200, 204)
+    b = client.post("/api/products", json={"name": "Zucker", "default_unit": "g"}).json()
+    assert b["id"] != a["id"]
+    assert _zurueck(client, "produkt", a["id"])["id"] == a["id"]

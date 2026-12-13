@@ -101,8 +101,9 @@ def _falte(text: str) -> str:
 
 
 class LaufService:
-    def __init__(self, db: Session):
+    def __init__(self, db: Session, disc_offen: bool = False):
         self.db = db
+        self.disc_offen = disc_offen
 
     # ------------------------------------------------------------------
     # Einbuchen
@@ -289,7 +290,7 @@ class LaufService:
         if treffer and not body.bestaetigt:
             return Ergebnis(art="bekannt", vorhanden=treffer, code=code or None)
         vorlage = treffer[0] if treffer else None
-        if not name and vorlage is not None:
+        if not name and vorlage is not None and not medien.ist_disc_platzhalter(vorlage):
             name = vorlage.name
 
         titel_id = teil = None
@@ -315,10 +316,17 @@ class LaufService:
                                 hinweis="Die ISBN kennt keine Quelle. Titel bitte eintippen.")
             except medien.NichtErreichbar:
                 name, titel_offen, nur_isbn = medien.isbn_platzhalter(isbn), True, True
+        nur_disc = False
+        if exemplar and strich and not isbn and not name and not body.tt and body.titel_id is None \
+                and (self.disc_offen or (vorlage is not None and medien.ist_disc_platzhalter(vorlage))):
+            # Fliessband mit Hunderten DVDs: die Disc wird gebucht, den Titel traegt
+            # `medien.titel_nachtragen` nach, sobald UPCitemdb wieder Abfragen frei hat.
+            # Ein zweites Stueck zu einer Platzhalter-Disc bleibt ebenso Platzhalter.
+            name, titel_offen, nur_disc = medien.disc_platzhalter(code), True, True
         if not name and not (exemplar and body.tt):
             return Ergebnis(art="name_fehlt", code=code or None)
 
-        if exemplar and titel_id is None and not nur_isbn:
+        if exemplar and titel_id is None and not nur_isbn and not nur_disc:
             if body.titel_id is not None:
                 titel_id = body.titel_id
                 name = (body.katalogtitel or "").strip() or name

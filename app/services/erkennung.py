@@ -149,9 +149,10 @@ def _werk_zum_titel(titel: str, jahr: int | None) -> Treffer | None:
     return next(iter(kandidaten.values())) if len(kandidaten) == 1 else None
 
 
-async def film(db: Session, code: str, owner: str) -> Treffer | Vorschlag | str | None:
+async def film(db: Session, code: str, owner: str, lauf: bool = True) -> Treffer | Vorschlag | str | None:
     """Das Werk zum Strichcode; [Vorschlag] (Titel bekannt, Werk unklar: Klaeren);
-    `None` (keine Quelle kennt ihn: nicht erfassen); [OFFEN] (Quelle gerade weg)."""
+    `None` (keine Quelle kennt ihn: nicht erfassen); [OFFEN] (Quelle gerade weg
+    oder gedrosselt). `lauf=False`: Nachtrag im Hintergrund, laesst dem Lauf Vorrang."""
     z = _aus_tabelle(db, code)
     if z is None or not z.tt:
         mit_medien_abgleichen(db, owner)
@@ -160,7 +161,7 @@ async def film(db: Session, code: str, owner: str) -> Treffer | Vorschlag | str 
         return Treffer(z.tt, z.titel or "", z.jahr, z.quelle)
     titel, jahr = (z.titel, z.jahr) if z is not None else (None, None)
     if z is None:
-        stand, upc = await BarcodeService().film_nachschlagen(code)
+        stand, upc = await BarcodeService().film_nachschlagen(code, lauf=lauf)
         if stand == "fehler":
             return OFFEN
         titel, jahr = (upc["name"], upc.get("jahr")) if upc else (None, None)

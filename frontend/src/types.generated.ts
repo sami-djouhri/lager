@@ -374,23 +374,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/electronics/sell-candidates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Sell Candidates */
-        get: operations["sell_candidates_api_electronics_sell_candidates_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/electronics/portfolio": {
         parameters: {
             query?: never;
@@ -588,40 +571,6 @@ export interface paths {
         get: operations["forecast_api_forecast_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/recipes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Recipes */
-        get: operations["list_recipes_api_recipes_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/meal-plan": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Meal Plan */
-        post: operations["meal_plan_api_meal_plan_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2481,60 +2430,6 @@ export interface components {
             /** From Cache */
             from_cache: boolean;
         };
-        /** MealPlanMissingProduct */
-        MealPlanMissingProduct: {
-            /** Product Id */
-            product_id: number | null;
-            /** Product Name */
-            product_name: string;
-            /** Needed */
-            needed: number;
-            /** Unit */
-            unit: string;
-        };
-        /** MealPlanRecipe */
-        MealPlanRecipe: {
-            /** Recipe Id */
-            recipe_id: string;
-            /** Name */
-            name: string;
-            /** Servings */
-            servings: number;
-        };
-        /** MealPlanRequest */
-        MealPlanRequest: {
-            /** Recipe Ids */
-            recipe_ids: string[];
-            /**
-             * Servings
-             * @default 2
-             */
-            servings?: number;
-        };
-        /** MealPlanResponse */
-        MealPlanResponse: {
-            /** Requested */
-            requested: components["schemas"]["MealPlanRecipe"][];
-            /** Shopping List */
-            shopping_list: components["schemas"]["MealPlanShoppingItem"][];
-            /** Missing Stock */
-            missing_stock: components["schemas"]["MealPlanMissingProduct"][];
-        };
-        /** MealPlanShoppingItem */
-        MealPlanShoppingItem: {
-            /** Product Id */
-            product_id: number;
-            /** Product Name */
-            product_name: string;
-            /** Needed */
-            needed: number;
-            /** Available */
-            available: number;
-            /** Missing */
-            missing: number;
-            /** Unit */
-            unit: string;
-        };
         /** MonatOut */
         MonatOut: {
             /** Monat */
@@ -3054,19 +2949,6 @@ export interface components {
             /** Max Stock */
             max_stock?: number | null;
         };
-        /** RecipeOut */
-        RecipeOut: {
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-            /** Servings Default */
-            servings_default: number;
-            /** Ingredients */
-            ingredients: {
-                [key: string]: unknown;
-            }[];
-        };
         RegalBuchOut: {
             /** Id */
             id: number;
@@ -3190,29 +3072,6 @@ export interface components {
             gescannt_am?: string | null;
             /** Geaendert Am */
             geaendert_am?: string | null;
-        };
-        /** SellRecommendationOut */
-        SellRecommendationOut: {
-            /** Asset Id */
-            asset_id: number;
-            /** Name */
-            name: string;
-            /** Decision */
-            decision: string;
-            /** Reason */
-            reason: string;
-            /** Purchase Price */
-            purchase_price: number | null;
-            /** Estimated Resale Value */
-            estimated_resale_value: number | null;
-            /** Estimated Profit */
-            estimated_profit: number | null;
-            /** Warranty Days Left */
-            warranty_days_left?: number | null;
-            /** Ebay Watch Query */
-            ebay_watch_query?: string | null;
-            /** Usage Status */
-            usage_status?: string | null;
         };
         /** ShopfloorGruppeOut */
         ShopfloorGruppeOut: {
@@ -4497,6 +4356,7 @@ export interface operations {
                 sell_decision?: string | null;
                 bereich?: string;
                 abgegangen?: boolean;
+                titel_offen?: boolean;
                 offset?: number;
                 limit?: number;
             };
@@ -4555,26 +4415,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    sell_candidates_api_electronics_sell_candidates_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SellRecommendationOut"][];
                 };
             };
         };
@@ -5023,59 +4863,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ForecastItemOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_recipes_api_recipes_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RecipeOut"][];
-                };
-            };
-        };
-    };
-    meal_plan_api_meal_plan_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MealPlanRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MealPlanResponse"];
                 };
             };
             /** @description Validation Error */

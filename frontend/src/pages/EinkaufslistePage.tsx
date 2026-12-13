@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { api, fehlertext } from '../api';
 import type { Page, ProductOut, ShoppingSuggestionOut } from '../types';
 import { weg } from '../bereich/kontext';
-import MealPlanModal from '../components/MealPlanModal';
 import LoadError from '../components/LoadError';
 import Icon from '../components/Icon';
 
@@ -41,7 +40,6 @@ const UNIT_LABELS: Record<string, string> = { g: 'g', ml: 'ml', piece: 'Stk' };
 export default function EinkaufslistePage() {
   const [items, setItems] = useState<ShoppingSuggestionOut[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showMealPlan, setShowMealPlan] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Produkt -> Bereich, damit „Einbuchen" im richtigen Bereich landet. Die
   // Liste selbst bleibt uebergreifend, bis sie eine eigene App wird.
@@ -87,14 +85,6 @@ export default function EinkaufslistePage() {
       <h1 className="page-title">Einkaufsliste</h1>
 
       <div className="quick-actions">
-        <button
-          type="button"
-          className="quick-action"
-          onClick={() => setShowMealPlan(true)}
-        >
-          <span className="action-icon"><Icon name="teller" /></span>
-          Aus Rezept
-        </button>
         <button
           type="button"
           className="quick-action"
@@ -152,13 +142,6 @@ export default function EinkaufslistePage() {
             </div>
           ) : null,
         )
-      )}
-
-      {showMealPlan && (
-        <MealPlanModal
-          onClose={() => setShowMealPlan(false)}
-          onPlanned={load}
-        />
       )}
     </div>
   );

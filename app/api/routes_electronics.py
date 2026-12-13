@@ -1,6 +1,6 @@
 """Elektronik-/eBay-Asset routes."""
 
-from datetime import date, datetime
+from datetime import datetime
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
@@ -22,7 +22,6 @@ from app.schemas import (
     PortfolioCategoryOut,
     PortfolioOut,
     PortfolioResaleOut,
-    SellRecommendationOut,
     TitelAendernIn,
 )
 from app.services.electronics import (
@@ -31,9 +30,10 @@ from app.services.electronics import (
     verkauf_empfohlen,
     vermisst_seit,
 )
-from app.services import fotos, medien, verkaufsstelle
+from app.services import erkennung, fotos, medien, verkaufsstelle
 from app.services.marktdienst import refresh_market_value
 from app.services.plaetze import ortstext, pfad
+from app.services.sachen import isbn13, ist_strichcode
 from app.services.verlauf import eintraege as verlauf_eintraege
 
 router = APIRouter(prefix="/api/electronics", tags=["electronics"])
@@ -109,22 +109,6 @@ def _asset_out(asset: Sache, seit: dict[int, datetime] | None = None) -> Electro
     )
 
 
-def _sell_out(asset: Sache) -> SellRecommendationOut:
-    warranty_days_left = (asset.warranty_end - date.today()).days if asset.warranty_end else None
-    return SellRecommendationOut(
-        asset_id=asset.id,
-        name=asset.name,
-        decision=asset.sell_decision,
-        reason=asset.sell_reason or "",
-        purchase_price=asset.purchase_price,
-        estimated_resale_value=asset.estimated_resale_value,
-        estimated_profit=asset.estimated_profit,
-        warranty_days_left=warranty_days_left,
-        ebay_watch_query=asset.ebay_watch_query,
-        usage_status=asset.usage_status,
-    )
-
-
 @router.get("", response_model=Page[ElectronicAssetOut])
 def list_assets(
     q: str | None = None,
@@ -133,6 +117,7 @@ def list_assets(
     sell_decision: str | None = None,
     bereich: str = Query("technik", max_length=20),
     abgegangen: bool = False,
+    titel_offen: bool = False,
     offset: int = Query(0, ge=0),
     limit: int = Query(200, ge=1, le=MAX_PAGE_LIMIT),
     db: Session = Depends(get_db),
@@ -141,6 +126,7 @@ def list_assets(
     assets, total = svc.list_all(
         bereich=bereich,
         abgegangen=abgegangen,
+        titel_offen=titel_offen,
         q=q,
         status=status,
         category=category,
@@ -155,12 +141,6 @@ def list_assets(
         offset=offset,
         limit=limit,
     )
-
-
-@router.get("/sell-candidates", response_model=list[SellRecommendationOut])
-def sell_candidates(db: Session = Depends(get_db)):
-    svc = ElectronicAssetService(db)
-    return [_sell_out(a) for a in svc.sell_candidates()]
 
 
 @router.get("/portfolio", response_model=PortfolioOut)
@@ -343,6 +323,9 @@ def marktdienst_zurueckziehen(asset_id: int, db: Session = Depends(get_db)):
 def titel_aendern(asset_id: int, body: TitelAendernIn, db: Session = Depends(get_db)):
     """Titel nachtraeglich aendern; bei Filmen ueber den medien-Katalog."""
     asset, meldung = ElectronicAssetService(db).titel_aendern(asset_id, body.name, body.titel_id, body.tt)
+    if body.tt and asset.barcode and ist_strichcode(asset.barcode) and not isbn13(asset.barcode):
+        # Gelernt wie beim Einbuchen: dieser Strichcode ist dieses Werk (auch fuers Telefon).
+        erkennung.merken(db, asset.barcode, "buchung", body.tt, asset.name)
     db.commit()
     if meldung is not None:
         # Erst nach dem Commit: scheitert medien hier, haengt der naechste

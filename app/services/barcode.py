@@ -9,6 +9,9 @@ den man gerade in der Hand haelt, nie ein Bestand.
 from __future__ import annotations
 
 import re
+import threading
+import time
+from collections import deque
 
 import httpx
 
@@ -16,6 +19,75 @@ from app.config import settings
 from app.logging import get_logger
 
 logger = get_logger(__name__)
+
+
+class UpcDrossel:
+    """Wie viel UPCitemdb gerade zulaesst (Trial ohne Schluessel, seit 2026-12-13).
+
+    Der freie Zugang nimmt etwa 6 Abfragen je Minute und 100 am Tag. Darueber
+    antwortete er mit 429, der Lauf hielt das fuer „Quelle gestoert“ und fragte bei
+    jeder weiteren Disc nach dem Titel, ohne Vorschlag. Jetzt rechnet das Lager
+    selbst mit: die Minute zaehlt es, den Tag nennt UPCitemdb im Antwortkopf
+    (`X-RateLimit-Remaining`, `X-RateLimit-Reset`). Ist nichts frei, wird gar nicht
+    erst gefragt (kein Warten auf die Zeitgrenze im Lauf).
+
+    `vorrang` haelt die Abfragen frei fuer den Lauf: der Nachtrag im Hintergrund
+    fragt nur, wenn seit `LAUF_RUHE_SEC` kein Scan mehr kam.
+    """
+
+    JE_MINUTE = 6
+    LAUF_RUHE_SEC = 120.0
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._zeiten: deque[float] = deque()
+        self.gesperrt_bis = 0.0
+        self.letzter_lauf = -1e9
+
+    def _frei_ab(self, jetzt: float) -> float:
+        while self._zeiten and jetzt - self._zeiten[0] >= 60:
+            self._zeiten.popleft()
+        ab = self.gesperrt_bis
+        if len(self._zeiten) >= self.JE_MINUTE:
+            ab = max(ab, self._zeiten[0] + 60)
+        return ab
+
+    def nehmen(self, lauf: bool = True) -> bool:
+        """Eine Abfrage reservieren; False, wenn UPCitemdb sie jetzt ablehnen wuerde."""
+        jetzt = time.time()
+        with self._lock:
+            if lauf:
+                self.letzter_lauf = jetzt
+            elif jetzt - self.letzter_lauf < self.LAUF_RUHE_SEC:
+                return False
+            if self._frei_ab(jetzt) > jetzt:
+                return False
+            self._zeiten.append(jetzt)
+            return True
+
+    def antwort(self, status: int, kopf: httpx.Headers | dict) -> None:
+        """Den Stand aus der Antwort uebernehmen: 429 sperrt bis zum genannten Reset."""
+        jetzt = time.time()
+        try:
+            rest = int(kopf.get("x-ratelimit-remaining", ""))
+        except (TypeError, ValueError):
+            rest = None
+        try:
+            reset = float(kopf.get("x-ratelimit-reset", ""))
+        except (TypeError, ValueError):
+            reset = None
+        if status != 429 and rest != 0:
+            return
+        bis = reset if reset and reset > jetzt else jetzt + 60
+        with self._lock:
+            neu = bis > self.gesperrt_bis + 1
+            self.gesperrt_bis = max(self.gesperrt_bis, bis)
+        if neu:
+            logger.warning("upcitemdb_gedrosselt", status=status, rest=rest,
+                           frei_in_s=int(bis - jetzt))
+
+
+drossel = UpcDrossel()
 
 
 class BarcodeService:
@@ -89,15 +161,19 @@ class BarcodeService:
         stand, treffer = await self.film_nachschlagen(barcode)
         return treffer
 
-    async def film_nachschlagen(self, barcode: str) -> tuple[str, dict | None]:
+    async def film_nachschlagen(self, barcode: str, lauf: bool = True) -> tuple[str, dict | None]:
         """Wie `lookup_film`, aber mit Stand: ``gefunden``, ``unbekannt`` oder ``fehler``.
 
         Die Erkennung (`app/services/erkennung.py`) merkt sich „unbekannt“ und
         fragt nie wieder; ein Fehler (gedrosselt, kein Netz) darf das nicht.
+        `lauf=False` fuer den Nachtrag im Hintergrund (`drossel.nehmen`).
         """
+        if not drossel.nehmen(lauf):
+            return "fehler", None
         try:
             async with httpx.AsyncClient(timeout=settings.OPENFOODFACTS_TIMEOUT_SEC) as client:
                 resp = await client.get(self.UPCITEMDB_URL, params={"upc": barcode})
+                drossel.antwort(resp.status_code, resp.headers)
                 if resp.status_code == 404:
                     return "unbekannt", None
                 if resp.status_code != 200:

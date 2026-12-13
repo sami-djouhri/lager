@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, fehlertext } from '../api';
 import { useBereiche } from '../bereich/kontext';
 import { GRUND_NAMEN } from '../plaetze';
-import type { SchrittOut } from '../types';
+import type { ElectronicAssetOut, Page, SchrittOut } from '../types';
 import LoadError from '../components/LoadError';
 import { TitelSuche, type TitelTreffer } from './LaufPage';
 
@@ -145,6 +145,26 @@ function Karte({ s, istFilm, bereichName, antworten, verwerfen }: {
   );
 }
 
+function istPlatzhalter(s: ElectronicAssetOut): boolean {
+  return !!s.barcode && s.name === `Disc, Strichcode ${s.barcode}`;
+}
+
+function TitelFehlt({ s, fertig }: { s: ElectronicAssetOut; fertig: (text: string, fehler?: boolean) => void }) {
+  const [text, setText] = useState(istPlatzhalter(s) ? '' : s.name);
+  return (
+    <li className="lauf-frage">
+      <small>{s.kennung}{s.medium ? ` · ${s.medium}` : ''} · {s.platz_pfad || 'nicht eingelagert'}{s.barcode ? ` · ${s.barcode}` : ''}</small>
+      <strong>{s.name}</strong>
+      <TitelSuche text={text} onText={setText} onWahl={(t: TitelTreffer) => {
+        api.post<ElectronicAssetOut>(`/electronics/${s.id}/titel`,
+          t.id != null ? { name: t.titel, titel_id: t.id } : { name: t.titel, tt: t.tt })
+          .then((neu) => fertig(`${s.kennung}: ${neu.name}`))
+          .catch((e) => fertig(fehlertext(e), true));
+      }} />
+    </li>
+  );
+}
+
 export default function KlaerenPage() {
   const { bereiche } = useBereiche();
   const [liste, setListe] = useState<SchrittOut[] | null>(null);
@@ -157,6 +177,16 @@ export default function KlaerenPage() {
       .catch((e) => setFehler(fehlertext(e)));
   }, []);
   useEffect(laden, [laden]);
+
+  const medien = bereiche.find((b) => b.bauart === 'exemplar' && b.bereit);
+  const [ohneTitel, setOhneTitel] = useState<ElectronicAssetOut[]>([]);
+  const ohneTitelLaden = useCallback(() => {
+    if (!medien) return;
+    api.get<Page<ElectronicAssetOut>>(`/electronics?bereich=${medien.schluessel}&titel_offen=true&limit=200`)
+      .then((p) => setOhneTitel(p.items))
+      .catch((e) => setFehler(fehlertext(e)));
+  }, [medien?.schluessel]);
+  useEffect(ohneTitelLaden, [ohneTitelLaden]);
 
   const tun = (weg: Promise<SchrittOut>, s: SchrittOut) => {
     weg.then((aus) => setMeldung({ text: aus.status === 'erledigt' ? `${titel(s)}: gebucht` : aus.status === 'verworfen' ? `${titel(s)}: nicht erfasst` : `${titel(s)}: ${aus.status}` }))
@@ -186,6 +216,16 @@ export default function KlaerenPage() {
           );
         })}
       </ul>
+      {ohneTitel.length > 0 && (<>
+        <h2 className="regal-titel">Titel fehlt</h2>
+        <p>Sofort gebucht, als UPCitemdb gedrosselt war, oder kein eindeutiges Werk. Was der Dienst
+          selbst erkennt, trägt er nach; hier wählst du den Rest.</p>
+        <ul className="klaeren-liste">
+          {ohneTitel.map((s) => (
+            <TitelFehlt key={s.id} s={s} fertig={(text, f) => { setMeldung({ text, fehler: f }); ohneTitelLaden(); }} />
+          ))}
+        </ul>
+      </>)}
     </div>
   );
 }

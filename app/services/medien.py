@@ -180,6 +180,18 @@ def isbn_platzhalter(isbn: str) -> str:
     return f"Buch, ISBN {isbn}"
 
 
+def disc_platzhalter(code: str) -> str:
+    """Name einer Disc, die im Lauf nicht nachgeschlagen werden konnte (UPCitemdb
+    gedrosselt oder weg, Owner 2026-12-13: „auf jeden Fall sofort buchen“, nichts
+    soll spaeter aus dem Stapel gesucht werden). `titel_nachtragen` erkennt den
+    Strichcode nach, sobald UPCitemdb wieder Abfragen frei hat."""
+    return f"Disc, Strichcode {code}"
+
+
+def ist_disc_platzhalter(s) -> bool:
+    return bool(s.barcode) and not s.titel_huelle and s.name == disc_platzhalter(s.barcode)
+
+
 def titel_holen(name: str, medientyp: str | None, isbn: str | None = None,
                 autor: str | None = None, timeout: float = ISBN_TIMEOUT_SEC) -> dict:
     """Den Titel zum Namen, und wenn es ihn nicht gibt, angelegt.
@@ -235,6 +247,36 @@ def umhaengen(kennung: str, titel_id: int, alt_titel_id: int | None, aufraeumen:
 
 # Stuecke, deren ISBN keine Quelle kennt (Prozess-Speicher, nach Neustart leer).
 _ISBN_UNBEKANNT: set[int] = set()
+# Platzhalter-Discs, die die Erkennung schon versucht hat (unbekannt, kein Werk).
+_DISC_ERLEDIGT: set[int] = set()
+
+
+def _disc_nachtragen(db: Session, s) -> str:
+    """Eine Platzhalter-Disc erkennen: ``gebucht``, ``geklaert`` (Name lesbar, Werk
+    waehlt der Owner ueber „Titel aendern“), ``unbekannt`` oder ``offen`` (gedrosselt).
+
+    Gefragt wird je gescannter Disc genau einmal, wie im Lauf (`erkennung.film`
+    merkt sich die Antwort), nur spaeter: keine Sammelabfrage.
+    """
+    import asyncio
+
+    from app.services import erkennung
+
+    erkannt = asyncio.run(erkennung.film(db, s.barcode, settings.DEFAULT_OWNER_SUB, lauf=False))
+    if erkannt == erkennung.OFFEN:
+        return "offen"
+    if isinstance(erkannt, erkennung.Treffer):
+        t = titel_zum_werk(erkannt.tt)
+        s.titel_id, s.name = int(t["id"]), t["titel"]
+        s.medientyp = s.medientyp or t.get("medientyp")
+        return "gebucht"
+    _DISC_ERLEDIGT.add(s.id)
+    if isinstance(erkannt, erkennung.Vorschlag):
+        # Mehrere oder kein Werk zum Haendlertitel: der Name wird lesbar, damit
+        # „Titel aendern“ ohne die Disc in der Hand geht.
+        s.name = s.titel_huelle = erkannt.titel
+        return "geklaert"
+    return "unbekannt"
 
 
 def titel_nachtragen(db: Session) -> int:
@@ -249,9 +291,22 @@ def titel_nachtragen(db: Session) -> int:
     offen = db.execute(select(Sache).where(Sache.bereich == BEREICH, Sache.titel_id.is_(None))
                        .order_by(Sache.id)).scalars().all()
     n = 0
+    discs_offen = False
     for s in offen:
         isbn = isbn13(s.barcode or "")
-        if s.id in _ISBN_UNBEKANNT:
+        if s.id in _ISBN_UNBEKANNT or s.id in _DISC_ERLEDIGT:
+            continue
+        if ist_disc_platzhalter(s):
+            if discs_offen:
+                continue
+            stand = _disc_nachtragen(db, s)
+            db.commit()
+            logger.info("medien_disc_nachgetragen", kennung=s.kennung, stand=stand)
+            if stand == "offen":
+                # Gedrosselt oder ein Lauf scannt gerade: die uebrigen Discs beim
+                # naechsten Takt, Buecher und Namen laufen weiter.
+                discs_offen = True
+            n += stand == "gebucht"
             continue
         # Ein Buch, das nur mit der ISBN eingebucht wurde, traegt einen Platzhalter
         # als Namen und keine Huelle: nachgeschlagen wird dann nur die ISBN. Der
