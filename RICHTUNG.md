@@ -207,7 +207,7 @@ Regal anfühlt:
 - **Preis bei Vorräten: Gesamt plus Einzelpreis.** Am Ende des Laufs optional
   Gesamtbetrag und Laden (wird ein `einkauf`), je Posten ein freiwilliges
   Preisfeld. **Nichts wird verteilt**: 1 kg Mehl und 200 g Käse nach Menge
-  gewichtet ergäben ausgedachte Einzelpreise. Zweck laut Owner: Ausgaben je
+  gewichtet ergäben ausgedachte Einzelpreise. Zweck: Ausgaben je
   Monat, Verlust in Euro, Preis je Produkt. Bei Sachen geht ein Gesamtbetrag
   auf die Stücke ohne eigenen Preis (gewichtet nach Marktwert, wenn ihn jedes
   hat, sonst zu gleichen Teilen).

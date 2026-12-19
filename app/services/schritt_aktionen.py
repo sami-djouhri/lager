@@ -132,24 +132,28 @@ def _ausbuchen(db: Session, anfrage: dict, vor_commit: Callable[[], None]) -> di
     if not ids:
         raise DomainError("Keine Posten genannt.", {})
     svc = StockService(db)
-    if not anfrage.get("trotzdem"):
-        gesehen = {str(k): v for k, v in (anfrage.get("vorher") or {}).items()}
-        anders = {}
-        for i in ids:
-            if str(i) not in gesehen:
-                continue
-            e = svc.get_entry(i)
-            jetzt = e.quantity if e is not None else None
-            if not _gleich(jetzt, gesehen[str(i)]):
-                anders[str(i)] = {"vorher": gesehen[str(i)], "jetzt": jetzt,
-                                  "name": e.product.name if e is not None and e.product else None}
-        if anders:
-            return _konflikt({}, anders, "posten")
     grund = anfrage.get("reason") or "verbraucht"
+    # Pruefung und Buchung unter derselben Schreibsperre: sonst sieht die
+    # Pruefung 100, eine andere Buchung setzt 70, und ausgebucht wird ohne
+    # Konflikt der neue Stand.
     with begin_immediate(db):
-        events = svc.ausbuchen_ganz(ids, reason=grund, source=anfrage.get("source") or "app")
-        vor_commit()
-        produkte = {svc.get_entry(e.stock_entry_id).product_id for e in events}
+        anders = {}
+        if not anfrage.get("trotzdem"):
+            gesehen = {str(k): v for k, v in (anfrage.get("vorher") or {}).items()}
+            for i in ids:
+                if str(i) not in gesehen:
+                    continue
+                e = svc.get_entry(i)
+                jetzt = e.quantity if e is not None else None
+                if not _gleich(jetzt, gesehen[str(i)]):
+                    anders[str(i)] = {"vorher": gesehen[str(i)], "jetzt": jetzt,
+                                      "name": e.product.name if e is not None and e.product else None}
+        if not anders:
+            events = svc.ausbuchen_ganz(ids, reason=grund, source=anfrage.get("source") or "app")
+            vor_commit()
+            produkte = {svc.get_entry(e.stock_entry_id).product_id for e in events}
+    if anders:
+        return _konflikt({}, anders, "posten")
     _emit_consume_events(db, produkte)
     posten = [_entry_out(svc.get_entry(i)).model_dump(mode="json") for i in ids]
     return {"art": "gebucht", "anzahl": len(events), "posten_liste": posten}

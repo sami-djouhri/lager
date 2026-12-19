@@ -89,6 +89,30 @@ def test_ausbuchen_einzeln_und_konflikt_bei_anderer_menge(client):
     assert client.get(f"/api/stock/{p['id']}").json()["quantity"] == 0
 
 
+def test_ausbuchen_prueft_die_menge_unter_der_sperre(client, monkeypatch):
+    """Zwischen Pruefung und Buchung aendert sich die Menge: Konflikt, keine Buchung."""
+    from contextlib import contextmanager
+
+    from app.services import schritt_aktionen
+
+    p = _posten(client, 3)
+    echt = schritt_aktionen.begin_immediate
+
+    @contextmanager
+    def dazwischen(db):
+        # Eine andere Buchung kommt der Sperre zuvor.
+        client.post("/api/stock/consume", json={"product_id": p["product_id"], "amount": 1, "unit": "piece"})
+        with echt(db):
+            yield
+
+    monkeypatch.setattr(schritt_aktionen, "begin_immediate", dazwischen)
+    a = _senden(client, "aktion-0001", "ausbuchen", posten_ids=[p["id"]], reason="verbraucht",
+                vorher={str(p["id"]): 3})
+    assert a["status"] == "klaeren" and a["antwort"]["unterschiede"][str(p["id"])]["jetzt"] == 2
+    monkeypatch.setattr(schritt_aktionen, "begin_immediate", echt)
+    assert client.get(f"/api/stock/{p['id']}").json()["quantity"] == 2
+
+
 def test_verbrauchen_genau_einmal(client):
     p = _posten(client, 3)
     for _ in range(2):
