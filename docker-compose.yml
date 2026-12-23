@@ -24,9 +24,11 @@ services:
       - DATABASE_URL=sqlite:////app/data/app.db
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready')"]
-      interval: 30s
+      interval: 2m
       timeout: 5s
       retries: 3
+      start_period: 60s
+      start_interval: 5s
     memswap_limit: 256m   # == deploy-Limit → Swap aus, sauberer OOM statt Host-Thrashing
     deploy:
       resources:
