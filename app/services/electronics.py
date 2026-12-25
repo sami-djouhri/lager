@@ -57,6 +57,39 @@ def verkauf_empfohlen(a: Sache) -> bool:
 AUSBUCHEN_NACH_TAGEN = 30
 
 
+# Ab hier mahnt der Kachelsatz ein verliehenes Stueck an (Stufe 7b, nur als
+# Satz, kein Push). Dieselbe Frist wie beim Vermissten.
+MAHNEN_NACH_TAGEN = 30
+
+
+def seit_verbleib(db: Session, sachen: list[Sache], wert: str) -> dict[int, datetime]:
+    """Je Sache mit diesem Verbleib: wann sie zuletzt darauf gesetzt wurde
+    (Regel wie bei `vermisst_seit`, nur fuer einen beliebigen Wert)."""
+    offen = [s.id for s in sachen if s.verbleib == wert and s.id is not None]
+    if not offen:
+        return {}
+    seit: dict[int, datetime] = {}
+    for sid, am in db.execute(
+        select(Verlauf.ziel_id, Verlauf.am).where(
+            Verlauf.ziel == "sache", Verlauf.feld == "verbleib", Verlauf.neu == wert,
+            Verlauf.ziel_id.in_(offen),
+        ).order_by(Verlauf.am, Verlauf.id)
+    ).all():
+        seit[sid] = am.replace(tzinfo=None) if am.tzinfo else am
+    return seit
+
+
+def verliehen_seit(db: Session, sachen: list[Sache]) -> dict[int, datetime]:
+    return seit_verbleib(db, sachen, "verliehen")
+
+
+def lange_verliehen(seit: datetime | None, jetzt: datetime | None = None) -> bool:
+    if seit is None:
+        return False
+    jetzt = jetzt or datetime.now(timezone.utc).replace(tzinfo=None)
+    return (jetzt - seit).days >= MAHNEN_NACH_TAGEN
+
+
 def vermisst_seit(db: Session, sachen: list[Sache]) -> dict[int, datetime]:
     """Je vermisster Sache: wann sie zuletzt auf „vermisst" gesetzt wurde.
 
@@ -66,18 +99,7 @@ def vermisst_seit(db: Session, sachen: list[Sache]) -> dict[int, datetime]:
     Ausbuchen da. Ohne Verlaufseintrag kein Datum: ein geratenes saehe aus wie
     ein gemessenes.
     """
-    offen = [s.id for s in sachen if s.verbleib == "vermisst" and s.id is not None]
-    if not offen:
-        return {}
-    seit: dict[int, datetime] = {}
-    for sid, am in db.execute(
-        select(Verlauf.ziel_id, Verlauf.am).where(
-            Verlauf.ziel == "sache", Verlauf.feld == "verbleib", Verlauf.neu == "vermisst",
-            Verlauf.ziel_id.in_(offen),
-        ).order_by(Verlauf.am, Verlauf.id)
-    ).all():
-        seit[sid] = am.replace(tzinfo=None) if am.tzinfo else am
-    return seit
+    return seit_verbleib(db, sachen, "vermisst")
 
 
 def lange_vermisst(seit: datetime | None, jetzt: datetime | None = None) -> bool:
@@ -255,7 +277,7 @@ class ElectronicAssetService:
                 and asset.platz_id is not None and verbleib == "shopfloor" and grund is None:
             # Platz zugewiesen, nichts anderes gesagt: damit ist sie eingelagert.
             verbleib = "eingelagert"
-        self._setze_verbleib(asset, verbleib, grund)
+        self._setze_verbleib(asset, verbleib, grund, an=data.verliehen_an)
         self._apply_decision(asset)
         self.db.flush()
         return asset
@@ -368,6 +390,30 @@ class ElectronicAssetService:
         self.db.flush()
         return asset
 
+    def verleihen(self, asset_id: int, an: str) -> Sache:
+        """Stufe 7b: an einen Kontakt verliehen (nur seine Kennung)."""
+        asset = self.get(asset_id)
+        if not asset:
+            raise DomainError("Sache nicht gefunden", {"asset_id": asset_id})
+        if asset.abgang is not None:
+            raise DomainError(f"{asset.kennung} ist abgegangen", {"abgang": asset.abgang})
+        self._setze_verbleib(asset, "verliehen", None, an=an)
+        self._apply_decision(asset)
+        self.db.flush()
+        return asset
+
+    def zurueckbekommen(self, asset_id: int) -> Sache:
+        """Die Sache ist zurueck: an ihren Platz, ohne Platz auf den Shopfloor."""
+        asset = self.get(asset_id)
+        if not asset:
+            raise DomainError("Sache nicht gefunden", {"asset_id": asset_id})
+        if asset.verbleib != "verliehen":
+            raise DomainError(f"{asset.kennung} ist nicht verliehen", {"verbleib": asset.verbleib})
+        self._setze_verbleib(asset, "eingelagert" if asset.platz_id is not None else "shopfloor",
+                             None)
+        self.db.flush()
+        return asset
+
     def abgang_zuruecknehmen(self, asset_id: int) -> Sache:
         """Ein Abgang war ein Irrtum: die Sache steht wieder, wo sie vorher stand."""
         asset = self.get(asset_id)
@@ -405,11 +451,16 @@ class ElectronicAssetService:
         platz = svc.aus_ortstext(location)
         return platz.id if platz else None
 
-    def _setze_verbleib(self, asset: Sache, verbleib: str, grund: str | None) -> None:
-        """Verliehen kommt mit Stufe 7b (nach Saganta Kontakte, RICHTUNG.md).
+    def _setze_verbleib(self, asset: Sache, verbleib: str, grund: str | None,
+                        an: str | None = None) -> None:
+        """Verbleib samt Shopfloor-Grund und, bei „verliehen", dem Kontakt.
 
-        Vermisst hat keinen Grund und behaelt den Platz: wird die Sache
-        gefunden, sagt der Platz, wohin sie zurueckgehoert.
+        Vermisst und Verliehen haben keinen Grund und behalten den Platz:
+        kommt die Sache zurueck, sagt der Platz, wohin sie gehoert.
+        Verliehen braucht die Kennung eines Kontakts (`an`), sonst nichts;
+        jeder andere Verbleib loescht sie. Ein Wechsel des Kontakts bei
+        bleibendem „verliehen" (weitergegeben) steht nur als `verliehen_an` im
+        Verlauf, die Alterung laeuft weiter ab dem Verleihen.
         """
         if verbleib not in VERBLEIB:
             raise DomainError(f"Verbleib '{verbleib}' gibt es (noch) nicht",
@@ -426,6 +477,15 @@ class ElectronicAssetService:
                 f"„{SHOPFLOOR_GRUENDE[grund]}“ gibt es in diesem Bereich nicht",
                 {"erlaubt": list(erlaubt)},
             )
+        if verbleib == "verliehen":
+            an = (an or asset.verliehen_an or "").strip() or None
+            if an is None:
+                raise DomainError("Zum Verleihen fehlt der Kontakt", {"asset_id": asset.id})
+            if len(an) > 64:
+                raise DomainError("Die Kennung des Kontakts ist zu lang", {"asset_id": asset.id})
+            grund = None
+        else:
+            an = None
         if verbleib == "vermisst":
             grund = None
         if verbleib == "eingelagert":
@@ -436,8 +496,10 @@ class ElectronicAssetService:
             protokolliere(self.db, "sache", asset.id, "verbleib", asset.verbleib, verbleib)
             protokolliere(self.db, "sache", asset.id, "shopfloor_grund",
                           asset.shopfloor_grund, grund)
+            protokolliere(self.db, "sache", asset.id, "verliehen_an", asset.verliehen_an, an)
         asset.verbleib = verbleib
         asset.shopfloor_grund = grund
+        asset.verliehen_an = an
 
     def _apply_decision(self, asset: Sache) -> None:
         if asset.sell_decision not in SELL_DECISIONS:

@@ -76,3 +76,62 @@ def test_kg_scales_min_stock_on_product_create(client):
     body = resp.json()
     assert body["min_stock"] == 2000
     assert body["min_stock_unit"] == "g"
+
+
+# --- Unbekannte Einheiten und Mengen ausserhalb der Grenzen -----------------
+
+def test_unbekannte_einheit_am_posten_wird_abgelehnt(client):
+    pid = client.post("/api/products", json={"name": "Bohnen", "default_unit": "g"}).json()["id"]
+    resp = client.post("/api/stock", json={"product_id": pid, "quantity": 1, "unit": "Dose"})
+    assert resp.status_code == 422
+
+
+def test_unbekannte_einheit_am_produkt_wird_abgelehnt(client):
+    assert client.post("/api/products", json={"name": "Essig", "default_unit": "Flasche"}).status_code == 422
+    assert client.post("/api/products", json={
+        "name": "Essig", "default_unit": "ml", "min_stock": 1, "min_stock_unit": "Flasche",
+    }).status_code == 422
+
+
+def test_unbekannte_einheit_beim_verbrauch_wird_abgelehnt(client):
+    pid = client.post("/api/products", json={"name": "Linsen", "default_unit": "g"}).json()["id"]
+    client.post("/api/stock", json={"product_id": pid, "quantity": 500, "unit": "g"})
+    resp = client.post("/api/stock/consume", json={"product_id": pid, "amount": 1, "unit": "EL"})
+    assert resp.status_code == 422
+
+
+def test_unbekannte_einheit_in_der_bon_zuordnung_wird_abgelehnt(client):
+    resp = client.post("/api/bon/pruefen", json={
+        "kette": "lidl", "am": "2026-12-20",
+        "zeilen": [{"text": "BANANEN", "betrag": 1.29, "anzahl": 1}],
+        "zuordnungen": [{"kuerzel": "BANANEN", "name": "Bananen", "menge": 1, "einheit": "Bund"}],
+    })
+    assert resp.status_code == 422
+
+
+def test_kg_in_der_bon_zuordnung_bleibt_fuer_die_skalierung_stehen(client):
+    # Die Pruefung darf die Einheit nicht schon umschreiben: der Dienst rechnet
+    # 1 kg erst spaeter in 1000 g um und braucht dafuer das rohe "kg".
+    resp = client.post("/api/bon/pruefen", json={
+        "kette": "lidl", "am": "2026-12-20",
+        "zeilen": [{"text": "BANANEN", "betrag": 1.29, "anzahl": 1}],
+        "zuordnungen": [{"kuerzel": "BANANEN", "name": "Bananen", "menge": 1, "einheit": "kg"}],
+    })
+    assert resp.status_code == 200, resp.text
+    ware = [z for z in resp.json()["zeilen"] if z["art"] == "ware"]
+    assert ware and ware[0]["menge"] == 1000 and ware[0]["einheit"] == "g"
+
+
+def test_mindestbestand_hat_eine_obergrenze(client):
+    resp = client.post("/api/products", json={"name": "Salz", "default_unit": "g", "min_stock": 1e12})
+    assert resp.status_code == 422
+
+
+def test_packungsgroessen_muessen_positiv_sein(client):
+    for groessen in ([0], [-500], [250, -1]):
+        resp = client.post("/api/products", json={
+            "name": "Nudeln", "default_unit": "g", "typical_pack_sizes": groessen})
+        assert resp.status_code == 422, groessen
+    ok = client.post("/api/products", json={
+        "name": "Nudeln", "default_unit": "g", "typical_pack_sizes": [250, 500]})
+    assert ok.status_code == 201

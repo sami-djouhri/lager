@@ -470,6 +470,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/electronics/{asset_id}/verleihen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verleihen
+         * @description Verliehen an einen Kontakt (Stufe 7b). Nur die Kennung, nie ein Name;
+         *     der Platz bleibt, damit „zurueck" weiss, wohin die Sache gehoert.
+         */
+        post: operations["verleihen_api_electronics__asset_id__verleihen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/electronics/{asset_id}/zurueck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Zurueckbekommen
+         * @description Die verliehene Sache ist wieder da: an ihren Platz, ohne Platz auf den Shopfloor.
+         */
+        post: operations["zurueckbekommen_api_electronics__asset_id__zurueck_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/electronics/marktdienst/abgleich": {
         parameters: {
             query?: never;
@@ -1274,6 +1315,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bon/pruefen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bon Pruefen
+         * @description Zeigt, was der Bon buchen wuerde: Ware, Nebenzeilen, offene Kuerzel. Schreibt nichts.
+         */
+        post: operations["bon_pruefen_api_bon_pruefen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bon/buchen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bon Buchen
+         * @description Bucht den Bon auf den Shopfloor, alles oder nichts; ein zweites Mal antwortet
+         *     mit dem ersten Einkauf (`schon_gebucht`).
+         */
+        post: operations["bon_buchen_api_bon_buchen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bon/kuerzel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kuerzel Liste */
+        get: operations["kuerzel_liste_api_bon_kuerzel_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bon/kuerzel/{kuerzel_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Kuerzel Vergessen
+         * @description Eine falsche Zuordnung vergessen; der naechste Bon fragt wieder.
+         */
+        delete: operations["kuerzel_vergessen_api_bon_kuerzel__kuerzel_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/vorrat/immer-im-haus": {
         parameters: {
             query?: never;
@@ -1578,6 +1697,125 @@ export interface components {
             name: string;
             /** Datei */
             datei?: string | null;
+        };
+        /** BonIn */
+        BonIn: {
+            /** Kette */
+            kette: string;
+            /**
+             * Am
+             * Format: date
+             */
+            am: string;
+            /** Gesamt */
+            gesamt?: number | null;
+            /** Zeilen */
+            zeilen: components["schemas"]["BonZeileIn"][];
+            /** Zuordnungen */
+            zuordnungen?: components["schemas"]["BonZuordnungIn"][];
+        };
+        /** BonOut */
+        BonOut: {
+            /** Kette */
+            kette: string;
+            /**
+             * Am
+             * Format: date
+             */
+            am: string;
+            /** Gesamt */
+            gesamt: number | null;
+            /** Zeilensumme */
+            zeilensumme: number;
+            /** Summe Stimmt */
+            summe_stimmt: boolean;
+            /** Zeilen */
+            zeilen: components["schemas"]["BonZeileOut"][];
+            /** Offen */
+            offen: string[];
+            /** Nicht Ware */
+            nicht_ware: number;
+            /** Einkauf Id */
+            einkauf_id?: number | null;
+            /**
+             * Schon Gebucht
+             * @default false
+             */
+            schon_gebucht?: boolean;
+            /**
+             * Posten
+             * @default []
+             */
+            posten?: number[];
+        };
+        /**
+         * BonZeileIn
+         * @description Eine Zeile, wie der Leser der Kette sie aus dem e-Bon liest.
+         */
+        BonZeileIn: {
+            /** Text */
+            text: string;
+            /** Betrag */
+            betrag: number;
+            /**
+             * Anzahl
+             * @default 1
+             */
+            anzahl?: number;
+            /** Art */
+            art?: string | null;
+        };
+        /** BonZeileOut */
+        BonZeileOut: {
+            /** Text */
+            text: string;
+            /** Kuerzel */
+            kuerzel: string;
+            /** Betrag */
+            betrag: number;
+            /** Anzahl */
+            anzahl: number;
+            /** Art */
+            art: string;
+            /** Stand */
+            stand?: string | null;
+            /** Product Id */
+            product_id?: number | null;
+            /** Product Name */
+            product_name?: string | null;
+            /** Menge */
+            menge?: number | null;
+            /** Einheit */
+            einheit?: string | null;
+            /**
+             * Vorschlaege
+             * @default []
+             */
+            vorschlaege?: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
+         * BonZuordnungIn
+         * @description Ein Kuerzel einem Produkt zuordnen: vorhandenes per ``product_id`` oder
+         *     neues per ``name``. ``menge``/``einheit`` je Bonzeile mit Anzahl 1.
+         */
+        BonZuordnungIn: {
+            /** Kuerzel */
+            kuerzel: string;
+            /** Product Id */
+            product_id?: number | null;
+            /** Name */
+            name?: string | null;
+            /**
+             * Bereich
+             * @default lebensmittel
+             */
+            bereich?: string;
+            /** Menge */
+            menge?: number | null;
+            /** Einheit */
+            einheit?: string | null;
         };
         CategoryAnalyticsItem: {
             /** Category */
@@ -1997,6 +2235,15 @@ export interface components {
              * @default false
              */
             ausbuchen_vorschlagen?: boolean;
+            /** Verliehen An */
+            verliehen_an?: string | null;
+            /** Verliehen Seit */
+            verliehen_seit?: string | null;
+            /**
+             * Mahnen
+             * @default false
+             */
+            mahnen?: boolean;
             /** Usage Status */
             usage_status: string;
             /** In Active Use */
@@ -2097,6 +2344,8 @@ export interface components {
             verbleib?: string | null;
             /** Shopfloor Grund */
             shopfloor_grund?: string | null;
+            /** Verliehen An */
+            verliehen_an?: string | null;
             /** Location */
             location?: string | null;
             /** Usage Status */
@@ -3303,6 +3552,14 @@ export interface components {
             alt?: string | null;
             /** Neu */
             neu?: string | null;
+        };
+        /**
+         * VerleihenIn
+         * @description Stufe 7b: die Kennung eines Kontakts aus Saganta Kontakte, kein Name.
+         */
+        VerleihenIn: {
+            /** An */
+            an: string;
         };
         /** VerlustProduktOut */
         VerlustProduktOut: {
@@ -4634,6 +4891,72 @@ export interface operations {
         };
     };
     abgang_zuruecknehmen_api_electronics__asset_id__abgang_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ElectronicAssetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verleihen_api_electronics__asset_id__verleihen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerleihenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ElectronicAssetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zurueckbekommen_api_electronics__asset_id__zurueck_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6224,6 +6547,132 @@ export interface operations {
             header?: never;
             path: {
                 ding_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bon_pruefen_api_bon_pruefen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BonOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bon_buchen_api_bon_buchen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BonOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kuerzel_liste_api_bon_kuerzel_get: {
+        parameters: {
+            query?: {
+                kette?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kuerzel_vergessen_api_bon_kuerzel__kuerzel_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kuerzel_id: number;
             };
             cookie?: never;
         };

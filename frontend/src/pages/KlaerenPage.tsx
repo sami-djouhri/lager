@@ -45,6 +45,8 @@ function Karte({ s, istFilm, bereichName, antworten, verwerfen }: {
   verwerfen: () => void;
 }) {
   const a = (s.antwort ?? {}) as Record<string, any>;
+  /* Wie in LaufPage: der Satz zum Strichcode nur, wenn einer gescannt wurde. */
+  const unbekannt = a.hinweis ? `${a.hinweis} ` : feld(s, 'code') ? 'Diesen Strichcode kennt das Lager noch nicht. ' : '';
   const [name, setName] = useState<string>(feld(s, 'name') ?? a.vorschlag?.name ?? '');
   const [menge, setMenge] = useState('');
   const [einheit, setEinheit] = useState<string>(a.produkt_einheit ?? 'g');
@@ -76,7 +78,7 @@ function Karte({ s, istFilm, bereichName, antworten, verwerfen }: {
     inhalt = <p>Wird gerade gebucht.</p>;
   } else if (a.art === 'name_fehlt' && istFilm) {
     inhalt = (<>
-      <p>{a.hinweis ?? 'Diesen Strichcode kennt das Lager noch nicht.'} Welcher Titel?</p>
+      <p>{unbekannt}Welcher Titel?</p>
       <TitelSuche text={name} onText={setName} onWahl={(t: TitelTreffer) => antworten({
         name: name.trim() || t.titel,
         ...(t.id != null ? { titel_id: t.id, katalogtitel: t.titel } : { tt: t.tt }),
@@ -86,7 +88,7 @@ function Karte({ s, istFilm, bereichName, antworten, verwerfen }: {
   } else if (a.art === 'name_fehlt') {
     inhalt = (
       <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) antworten({ name: name.trim() }); }}>
-        <p>{a.hinweis ?? 'Diesen Strichcode kennt das Lager noch nicht.'} {a.vorschlag ? `Vorschlag aus ${a.vorschlag.quelle}, bitte prüfen.` : 'Wie heißt es?'}</p>
+        <p>{unbekannt}{a.vorschlag ? `Vorschlag aus ${a.vorschlag.quelle}, bitte prüfen.` : 'Wie heißt es?'}</p>
         <input className="form-input" value={name} onChange={(e) => setName(e.target.value)} />
         <button type="submit" className="btn btn-sm btn-secondary" disabled={!name.trim()}>Einbuchen</button>
         <button type="button" className="btn btn-sm btn-secondary" onClick={verwerfen}>Verwerfen</button>

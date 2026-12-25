@@ -4,7 +4,7 @@ Revision ID: 0008
 Revises: 0007
 Create Date: 2026-11-01
 
-Stufe 3 aus RICHTUNG.md („Architektur"):
+Stufe 3 aus der Planung („Architektur"):
 
 * jeder freie Ortstext an einem Posten wird ein Raum (je Mandant, Kennung
   `L-001` fortlaufend nach Name), der Posten liegt danach dort; der Text faellt.

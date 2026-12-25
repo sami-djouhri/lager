@@ -4,7 +4,7 @@ Revision ID: 0011
 Revises: 0010
 Create Date: 2026-11-03
 
-Stufe 7a aus RICHTUNG.md:
+Stufe 7a aus der Planung:
 
 * `sache` bekommt `abgang` (verkauft, weg), `abgang_am`, `erloes` und
   `abgang_plattform`. Die Zeile bleibt (Owner): sie faellt aus jeder Liste,

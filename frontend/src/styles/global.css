@@ -1476,6 +1476,7 @@ a:not([class]):hover { text-decoration-color: var(--tinte); }
 .sache-verbleib.vermisst { color: var(--kritisch); background: var(--kritisch-flaeche); }
 .sache-vorschlag { font-size: var(--saganta-text-fein); color: var(--kritisch); margin-top: 2px; }
 .sache-vorschlag .sache-griff { color: var(--kritisch); text-decoration: underline; }
+.sache-vorschlag.mahnung { color: var(--bald); }
 .abgaenge > summary { cursor: pointer; list-style-position: inside; }
 .sache-aktionen { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 2px; }
 .sache-griff {
@@ -1624,6 +1625,8 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--griff); }
 a, button, input, select, label, summary { touch-action: manipulation; }
 
 .platz-haken { display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+/* Am Laptop traegt das Label wenigstens 24 px, das Kaestchen selbst hat nur 13. */
+@media (pointer: fine) { .platz-haken { min-width: 24px; min-height: 24px; } }
 .platz-zeile .platz-haken input[type='checkbox'] { margin-left: 0; }
 
 /* Eine ganze Zeile als Knopf (Produktliste): sieht aus wie die Zeile. */

@@ -6,7 +6,7 @@ von hier, weil nur das Lager weiss, was zuletzt bezahlt wurde.
 
 Grundlage ist der freiwillige Einzelpreis am Posten (Stufe 4: ``preis`` fuer
 die ganze ``eingangsmenge``). Ein Gesamtbetrag am Einkauf wird bei Vorraeten
-bewusst nicht verteilt (RICHTUNG.md, "Laeufe"), er taucht hier also nicht auf.
+bewusst nicht verteilt (der Planung, "Laeufe"), er taucht hier also nicht auf.
 Ein Produkt ohne einen einzigen Posten mit Preis fehlt in der Antwort, statt
 mit einem geratenen Wert zu erscheinen.
 

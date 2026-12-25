@@ -140,7 +140,7 @@ class StockEntry(Base):
     unit: Mapped[str] = mapped_column(String(20), default="g")
     mhd: Mapped[date | None] = mapped_column(Date, nullable=True)
     purchase_date: Mapped[date | None] = mapped_column(Date, nullable=True)
-    # Lagerplatz; leer = Shopfloor, noch nicht eingelagert (RICHTUNG.md: Vorrat
+    # Lagerplatz; leer = Shopfloor, noch nicht eingelagert (der Planung: Vorrat
     # kennt nur Platz oder Shopfloor, Verliehen und Vermisst gibt es nur fuer Sachen).
     platz_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("platz.id"), nullable=True, index=True
@@ -235,7 +235,7 @@ class Platz(Base):
 # Sache – alles, was kein Vorrat ist (Technik-Stuecke, spaeter Werkstatt)
 # ---------------------------------------------------------------------------
 
-VERBLEIB = ("eingelagert", "shopfloor", "vermisst")
+VERBLEIB = ("eingelagert", "shopfloor", "vermisst", "verliehen")
 ABGAENGE = {"verkauft": "Verkauft", "weg": "Weg"}
 ZUSTAENDE = ("Neu", "Sehr gut", "Gut", "Gebraucht", "Beschädigt", "Ungeprüft")
 SHOPFLOOR_GRUENDE = {
@@ -312,6 +312,11 @@ class Sache(Base):
         String(20), nullable=False, default="shopfloor", server_default="shopfloor", index=True
     )
     shopfloor_grund: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    # Stufe 7b: an wen verliehen, nur die Kennung des Kontakts aus Saganta
+    # Kontakte (seit 0025). Nie ein Name: Kontakte sind im Tresor nur im
+    # Geraet lesbar, der Name kommt in der Oberflaeche von kontakte.home.arpa.
+    # Gesetzt genau dann, wenn `verbleib == "verliehen"`.
+    verliehen_an: Mapped[str | None] = mapped_column(String(64), nullable=True)
     # Abgegangen (Stufe 7a): `abgang` gesetzt heisst „nicht mehr im Haus".
     # Jede Liste filtert mit `Sache.im_bestand()`; `verbleib` und `platz_id`
     # bleiben stehen, damit ein Zuruecknehmen den Stand vorher wiederfindet.
@@ -490,9 +495,53 @@ class Einkauf(Base):
     # Eine der Ketten aus app/ketten.py, leer = Sonstiger (Preisvergleich Stufe 1).
     kette: Mapped[str | None] = mapped_column(String(20), nullable=True, index=True)
     gesamt: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # Nur bei einem Einkauf aus einem geteilten Bon (seit 0024): derselbe Bon
+    # zweimal geteilt bucht nicht zweimal (`app/services/bon.py`).
+    bon_fingerabdruck: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc), server_default=func.now()
     )
+
+    __table_args__ = (
+        Index("uq_einkauf_owner_bon", "owner_sub", "bon_fingerabdruck", unique=True),
+    )
+
+
+class BonKuerzel(Base):
+    """Bon-Kuerzel einer Kette -> Produkt, einmal zugeordnet, dann gelernt (seit 0024).
+
+    Owner 2026-12-12 (einkaufsliste der Planung, „Bon nur fuer Preise“): ein
+    Kuerzel wie „H-MILCH 3,5% 1L“ wird einmal einem Produkt zugeordnet; der
+    naechste Bon derselben Kette findet es von selbst. Je Kette, weil dasselbe
+    Kuerzel bei zwei Ketten Verschiedenes meinen kann. ``menge``/``einheit`` ist
+    die Menge **einer** Bonzeile mit Anzahl 1 (eine Packung).
+
+    ``ondelete=CASCADE``: faellt das Produkt, faellt die Zuordnung mit, sonst
+    scheiterte jedes Produkt-Loeschen am Fremdschluessel. Holt der Papierkorb
+    das Produkt zurueck, ist das Kuerzel beim naechsten Bon einmal neu zuzuordnen.
+    """
+
+    __tablename__ = "bon_kuerzel"
+    __table_args__ = (
+        UniqueConstraint("owner_sub", "kette", "kuerzel", name="uq_bon_kuerzel_owner_kette"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    owner_sub: Mapped[str] = mapped_column(
+        String(128), nullable=False, index=True, server_default=_OWNER
+    )
+    kette: Mapped[str] = mapped_column(String(20), nullable=False)
+    kuerzel: Mapped[str] = mapped_column(String(120), nullable=False)
+    product_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("product.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    menge: Mapped[float] = mapped_column(Float, nullable=False)
+    einheit: Mapped[str] = mapped_column(String(20), nullable=False)
+    geaendert_am: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc), server_default=func.now()
+    )
+
+    product: Mapped["Product"] = relationship()
 
 
 

@@ -1,0 +1,15 @@
+# Was der Testlauf zusaetzlich zum Image braucht, auf die Version genau.
+# run-tests.sh installiert diese Liste nach /tmp/p. Ohne feste Versionen zog
+# jeder Lauf das Neueste: ein gruener Lauf von gestern und ein roter von heute
+# konnten sich allein im Testwerkzeug unterscheiden.
+#
+# httpx steht hier bewusst nicht: das Image bringt es als Abhaengigkeit des
+# Dienstes mit, und eine zweite Version davor (PYTHONPATH) wuerde die Tests
+# gegen ein anderes httpx laufen lassen als den Dienst.
+#
+# Anheben: Versionen hier aendern, bash run-tests.sh, Zahl der Tests vergleichen.
+pytest==8.4.2
+iniconfig==2.3.0
+packaging==26.0
+pluggy==1.6.0
+pygments==2.19.2

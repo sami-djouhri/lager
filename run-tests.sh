@@ -19,7 +19,8 @@ docker run --rm --user 0:0 \
   -w /app \
   -e PYTHONPATH=/tmp/p:/app \
   "$IMAGE" \
-  sh -c 'pip install -q --target /tmp/p pytest httpx || exit 1
+  sh -c 'python -c "import httpx" || { echo "httpx fehlt im Image"; exit 1; }
+         pip install -q --no-deps --target /tmp/p -r tests/requirements-test.txt || exit 1
          python -m pytest tests -q -p no:cacheprovider'
 RC_PYTEST=$?
 

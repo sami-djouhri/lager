@@ -19,9 +19,9 @@ from sqlalchemy.orm import with_loader_criteria
 
 from app.config import settings
 from app.db import SessionLocal
-from app.models import ConsumptionEvent, Einkauf, Inventur, Papierkorb, Platz, Product, Sache, Schritt, StockEntry, Strichcode, Verlauf
+from app.models import BonKuerzel, ConsumptionEvent, Einkauf, Inventur, Papierkorb, Platz, Product, Sache, Schritt, StockEntry, Strichcode, Verlauf
 
-TENANT_MODELS = (Product, StockEntry, ConsumptionEvent, Platz, Sache, Verlauf, Einkauf, Schritt, Strichcode, Inventur, Papierkorb)
+TENANT_MODELS = (Product, StockEntry, ConsumptionEvent, Platz, Sache, Verlauf, Einkauf, Schritt, Strichcode, Inventur, Papierkorb, BonKuerzel)
 
 
 def _session_sub(session) -> str:

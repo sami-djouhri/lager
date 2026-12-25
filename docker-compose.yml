@@ -17,7 +17,7 @@ services:
     volumes:
       - lager-data:/app/data
     env_file:
-      # host-kanonische Secrets (z. B. MARKTDIENST_API_KEY); fehlt lokal → kein Fehler
+      # optionale Geheimnisse (z. B. MARKTDIENST_API_KEY); ohne die Datei startet der Dienst trotzdem
       - path: .env
         required: false
     environment:

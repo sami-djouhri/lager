@@ -1,7 +1,7 @@
 """Stueck-Kennung `S-0001` und das Lesen eines Scans.
 
 Am Praefix erkennt der Scanner ohne Rueckfrage, was vor der Kamera war
-(RICHTUNG.md): `L-` ist ein Platz, `S-` ein Stueck, alles andere ein
+(der Planung): `L-` ist ein Platz, `S-` ein Stueck, alles andere ein
 Strichcode (Sorte) oder eine Seriennummer (ein Geraet). Die Kennung wird
 deshalb **vor** jeder anderen Deutung geprueft: `L-7` darf nie als
 Strichcode durchgehen, sonst entstuende ein Produkt namens „L-7".

@@ -28,6 +28,7 @@ from app.api.routes_preise import router as preise_router
 from app.api.routes_inventur import router as inventur_router
 from app.api.routes_buecher import router as buecher_router
 from app.api.routes_werkstatt import router as werkstatt_router
+from app.api.routes_bon import router as bon_router
 from app.api.routes_products import router as products_router
 from app.api.routes_shopping import router as shopping_router
 from app.api.routes_stats import critical_router, router as stats_router
@@ -242,6 +243,7 @@ app.include_router(preise_router)
 app.include_router(inventur_router)
 app.include_router(buecher_router)
 app.include_router(werkstatt_router)
+app.include_router(bon_router)
 app.include_router(vorrat_router)
 app.include_router(journal_router)
 

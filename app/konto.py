@@ -17,6 +17,7 @@ statt mit einer Aussage. Kinder zuerst:
     consumption_event -> stock_entry -> product
     stock_entry, sache -> platz  (platz haengt an sich selbst, faellt in einem Zug)
     stock_entry, sache -> einkauf
+    bon_kuerzel       -> product  (ondelete=CASCADE, faellt trotzdem ausdruecklich vorher)
     verlauf           (haengt an nichts, bewusst ohne Fremdschluessel)
     schritt           (haengt an nichts, nennt Posten und Sachen nur im JSON)
 
@@ -38,6 +39,7 @@ PLAN = mechanik.Plan(
         mechanik.eigene("consumption_event", warum="Verbrauchsereignisse"),
         mechanik.eigene("stock_entry", warum="Bestandsposten"),
         mechanik.eigene("sache", warum="Sachen: Technik-Stuecke, spaeter Werkstatt"),
+        mechanik.eigene("bon_kuerzel", warum="Gelernte Bon-Kuerzel je Kette (haengt am Produkt)"),
         mechanik.eigene("product", warum="Produktstammdaten des Mandanten"),
         mechanik.eigene("platz", warum="Lagerplaetze und Kisten"),
         mechanik.eigene("einkauf", warum="Einkaeufe aus dem Einbuch-Lauf"),

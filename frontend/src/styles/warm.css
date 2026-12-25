@@ -43,7 +43,8 @@ html, body {
    rechts eine Zusammenfassung, und Mono brach sie am Handy auf zwei Zeilen. */
 .regal-titel {
   font-family: var(--schrift-mono);
-  font-size: 0.72rem;
+  /* 12 px, die unterste Hausstufe (0.72rem waren 11,5 px) */
+  font-size: var(--saganta-text-klein);
   letter-spacing: 0.14em;
 }
 .expiry-group-header {

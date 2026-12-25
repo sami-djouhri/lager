@@ -11,7 +11,7 @@ ein Aufruf, die Vorgabe kommt bei jedem Schritt mit, und erst der Abschluss
 fasst die angelegten Dinge zu einem Einkauf zusammen. Ein abgebrochener Lauf
 hinterlaesst damit gebuchte Dinge ohne Einkauf, nie einen halben Lauf.
 
-Entscheide 2026-11-01, festgehalten in RICHTUNG.md:
+Entscheide 2026-11-01, festgehalten in der Planung:
 
 * Vorrat: das MHD kommt als Vorschlag (uebliche Haltbarkeit des Produkts) und
   wird in der Quittung korrigiert. **Ein Posten je MHD**: ein zweiter Scan

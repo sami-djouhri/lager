@@ -13,7 +13,7 @@ das Gesehene neben das Erwartete und schreibt je Unterschied eine Abweichung:
 | art         | was                                                 | Vorschlag beim Uebernehmen            |
 |-------------|-----------------------------------------------------|---------------------------------------|
 | fehlt       | Sache gehoert hierher, wurde nicht gescannt         | Verbleib ``vermisst`` (Platz bleibt)  |
-| gefunden    | Sache galt als vermisst, wurde hier gescannt        | Verbleib ``eingelagert``              |
+| gefunden    | Sache galt als vermisst oder verliehen, hier gescannt | Verbleib ``eingelagert``            |
 | fremd       | Sache gehoert woandershin oder auf den Shopfloor    | Platz = dieser, ``eingelagert``       |
 | menge       | Posten hier, gezaehlte Menge weicht ab              | Menge setzen; weniger = Buchung       |
 | unbekannt   | Code passt zu nichts im Bestand                     | kein Vorschlag, nur Hinweis           |
@@ -125,9 +125,10 @@ class InventurService:
                     continue
                 gesehen_ids.add(s.id)
                 if s.platz_id == fach.id:
-                    if s.verbleib == "vermisst":
+                    if s.verbleib in ("vermisst", "verliehen"):
+                        # Verliehen und hier gescannt: es ist zurueck (Stufe 7b).
                         abweichungen.append(self._abw("gefunden", "sache", s.id, s.name,
-                                                      soll="vermisst", ist="hier", **ort))
+                                                      soll=s.verbleib, ist="hier", **ort))
                     # eingelagert hier, oder gerade herausgeholt (Shopfloor): nichts zu tun
                 else:
                     abweichungen.append(self._abw(

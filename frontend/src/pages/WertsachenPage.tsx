@@ -10,11 +10,12 @@ import { fotoUrl } from '../fotos';
 import StueckAngaben from '../components/StueckAngaben';
 import SacheVerlauf from '../components/SacheVerlauf';
 import { useBereich, weg } from '../bereich/kontext';
+import { KONTAKTE_WEB, kontaktAdresse, kontaktName, useKontakte, type KontakteStand } from '../kontakte';
 
 // Bereich „Technik & Sachen" (vorher „Wertsachen"): Einzelstücke mit Wert,
 // Kategorien, Verkaufsempfehlungen, Marktwert über marktdienst. Hat die Saganta-
-// Assets-App abgelöst (RICHTUNG.md, Stufe 2). Platz und Verbleib seit Stufe 3;
-// Vermisst und Abgang (Verkauft, Weg) seit Stufe 7a, Verliehen folgt mit 7b.
+// Assets-App abgelöst (der Planung, Stufe 2). Platz und Verbleib seit Stufe 3;
+// Vermisst und Abgang (Verkauft, Weg) seit Stufe 7a, Verliehen an einen Kontakt seit 7b.
 // Seit Stufe 4: Kennung S-0001 je Stück, Foto, Etiketten für Stücke ohne Strichcode.
 
 function fmtEur(v: number | null | undefined): string {
@@ -29,29 +30,72 @@ function fmtDelta(v: number): string {
 function verbleibText(a: ElectronicAssetOut): string {
   if (a.verbleib === 'eingelagert') return 'eingelagert';
   if (a.verbleib === 'vermisst') return 'vermisst';
+  if (a.verbleib === 'verliehen') return 'verliehen';
   return a.shopfloor_grund ? GRUND_NAMEN[a.shopfloor_grund] ?? a.shopfloor_grund : 'nicht eingelagert';
 }
 
-// Zustand im Formular: eingelagert, vermisst, einer der Gründe oder „nicht eingelagert".
-type Zustand = 'eingelagert' | 'vermisst' | 'ohne' | keyof typeof GRUND_NAMEN;
+// Zustand im Formular: eingelagert, vermisst, verliehen, einer der Gründe oder „nicht eingelagert".
+type Zustand = 'eingelagert' | 'vermisst' | 'verliehen' | 'ohne' | keyof typeof GRUND_NAMEN;
 
 function zustandVon(a: ElectronicAssetOut): Zustand {
   if (a.verbleib === 'eingelagert') return 'eingelagert';
   if (a.verbleib === 'vermisst') return 'vermisst';
+  if (a.verbleib === 'verliehen') return 'verliehen';
   return (a.shopfloor_grund as Zustand) ?? 'ohne';
 }
 
-function PlatzForm({ a, gruende, onFertig }: {
+/** Wahl eines Kontakts aus Saganta Kontakte; das Lager bekommt nur die Kennung. */
+function KontaktWahl({ stand, wert, onWahl, neuLaden }: {
+  stand: KontakteStand;
+  wert: string | null;
+  onWahl: (id: string | null) => void;
+  neuLaden: () => void;
+}) {
+  if (stand.art === 'laedt') return <p className="lade-hinweis" role="status">Kontakte werden geladen</p>;
+  if (stand.art === 'anmelden') {
+    return <p className="form-hinweis">Bei Kontakte nicht angemeldet. <a href={stand.adresse}>Anmelden</a>, dann hier neu laden.</p>;
+  }
+  if (stand.art === 'weg') {
+    return (
+      <p className="form-hinweis">
+        Kontakte antwortet nicht. <a href={KONTAKTE_WEB} target="_blank" rel="noreferrer">Kontakte öffnen</a>{' '}
+        (weckt die App), dann{' '}
+        <button type="button" className="sache-griff" onClick={neuLaden}>neu laden</button>.
+      </p>
+    );
+  }
+  if (!stand.kontakte.length) {
+    return <p className="form-hinweis">Noch keine Kontakte. <a href={KONTAKTE_WEB} target="_blank" rel="noreferrer">In Kontakte anlegen</a>.</p>;
+  }
+  return (
+    <div className="form-group">
+      <label className="form-label" htmlFor="verliehen-an">An</label>
+      <select id="verliehen-an" className="form-select" value={wert ?? ''}
+        onChange={(e) => onWahl(e.target.value || null)}>
+        <option value="">Kontakt wählen</option>
+        {stand.kontakte.map((k, i) => (
+          <option key={k.id} value={k.id}>{k.name ?? `Kontakt (privat) ${i + 1}`}</option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+function PlatzForm({ a, gruende, kontakte, kontakteNeu, onFertig }: {
   a: ElectronicAssetOut;
+  kontakte: KontakteStand;
+  kontakteNeu: () => void;
   gruende: { schluessel: string; name: string }[];
   onFertig: (fehler?: string) => void;
 }) {
   const [platzId, setPlatzId] = useState<number | null>(a.platz_id ?? null);
   const [zustand, setZustand] = useState<Zustand>(zustandVon(a));
+  const [an, setAn] = useState<string | null>(a.verliehen_an ?? null);
 
   async function speichern() {
     const body: Record<string, unknown> = { platz_id: platzId };
     if (zustand === 'eingelagert' || zustand === 'vermisst') body.verbleib = zustand;
+    else if (zustand === 'verliehen') Object.assign(body, { verbleib: 'verliehen', verliehen_an: an });
     else body.shopfloor_grund = zustand === 'ohne' ? null : zustand;
     try {
       await api.put(`/electronics/${a.id}`, body);
@@ -71,11 +115,13 @@ function PlatzForm({ a, gruende, onFertig }: {
           {gruende.map((g) => <option key={g.schluessel} value={g.schluessel}>{g.name}</option>)}
           <option value="ohne">noch nicht eingelagert</option>
           <option value="vermisst">vermisst</option>
+          <option value="verliehen">verliehen</option>
         </select>
       </div>
+      {zustand === 'verliehen' && <KontaktWahl stand={kontakte} wert={an} onWahl={setAn} neuLaden={kontakteNeu} />}
       <div className="inline-form-actions">
         <button className="btn btn-sm btn-primary" onClick={speichern}
-          disabled={zustand === 'eingelagert' && platzId == null}>Speichern</button>
+          disabled={(zustand === 'eingelagert' && platzId == null) || (zustand === 'verliehen' && !an)}>Speichern</button>
         <button className="btn btn-sm btn-secondary" onClick={() => onFertig()}>Abbrechen</button>
       </div>
     </div>
@@ -193,6 +239,9 @@ export default function WertsachenPage() {
   // Dieselbe Seite traegt Filme & Medien (Bauart `exemplar`): ohne Marktwert
   // und Verkaufsvorschlag (der Verkauf bleibt in medien), gruppiert nach Medium.
   const exemplar = bereich?.bauart === 'exemplar';
+  // Namen der Kontakte nur holen, wenn etwas verliehen ist oder gerade ein Formular offen ist.
+  const [kontakte, kontakteNeu] = useKontakte(bearbeitet != null || assets.some((a) => a.verbleib === 'verliehen'));
+  const [bringtZurueck, setBringtZurueck] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -267,6 +316,18 @@ export default function WertsachenPage() {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setRefreshing(null);
+    }
+  }
+
+  async function zurueckbekommen(id: number) {
+    setBringtZurueck(id);
+    try {
+      const neu = await api.post<ElectronicAssetOut>(`/electronics/${id}/zurueck`);
+      setAssets((alle) => alle.map((x) => (x.id === neu.id ? neu : x)));
+    } catch (err) {
+      setError(fehlertext(err));
+    } finally {
+      setBringtZurueck(null);
     }
   }
 
@@ -406,6 +467,13 @@ export default function WertsachenPage() {
                       : a.verbleib === 'vermisst' ? 'sache-verbleib vermisst' : 'sache-verbleib'}>
                       {verbleibText(a)}
                     </span>
+                    {a.verbleib === 'verliehen' && a.verliehen_an && (
+                      <span className="sache-teil">
+                        an <a href={kontaktAdresse(a.verliehen_an)} target="_blank" rel="noreferrer">
+                          {kontaktName(kontakte, a.verliehen_an)}</a>
+                        {a.verliehen_seit && ` seit ${fmtDatum(a.verliehen_seit.slice(0, 10))}`}
+                      </span>
+                    )}
                     {a.verbleib === 'vermisst' && a.vermisst_seit && (
                       <span className="sache-teil">seit {fmtDatum(a.vermisst_seit.slice(0, 10))}</span>
                     )}
@@ -432,7 +500,16 @@ export default function WertsachenPage() {
                       )}
                     </div>
                   )}
+                  {a.mahnen && (
+                    <div className="sache-vorschlag mahnung">Seit über 30 Tagen verliehen.</div>
+                  )}
                   <div className="sache-aktionen">
+                    {a.verbleib === 'verliehen' && (
+                      <button type="button" className="sache-griff" onClick={() => zurueckbekommen(a.id)}
+                        disabled={bringtZurueck === a.id}>
+                        <Icon name="pfeil" className="knopf-icon" /> {bringtZurueck === a.id ? '…' : 'Ist zurück'}
+                      </button>
+                    )}
                     <button type="button" className="sache-griff" onClick={() => {
                       setGehtAb(null);
                       setAngaben(null);
@@ -516,6 +593,8 @@ export default function WertsachenPage() {
                 <PlatzForm
                   key={`platz-${a.id}`}
                   a={a}
+                  kontakte={kontakte}
+                  kontakteNeu={kontakteNeu}
                   gruende={bereich?.gruende ?? Object.entries(GRUND_NAMEN).map(([k, v]) => ({ schluessel: k, name: v }))}
                   onFertig={(f) => {
                     setBearbeitet(null);

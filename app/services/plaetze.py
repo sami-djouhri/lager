@@ -1,6 +1,6 @@
 """Lagerplaetze: Raum › Regal › Fach › Kiste, Etiketten-Kennung, Verlauf.
 
-Die Verschachtelung ist fest (Owner 2026-11-01, `RICHTUNG.md`
+Die Verschachtelung ist fest (Owner 2026-11-01, der Planung
 „Architektur"): ein Regal steht in einem Raum, ein Fach in einem Regal, eine
 Kiste in einem Fach oder direkt im Raum, **nie in einer Kiste**. Dinge duerfen
 an jeder Ebene liegen. Zieht eine Kiste um, aendert sich nur ihr Eltern-Platz,

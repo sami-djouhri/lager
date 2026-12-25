@@ -1,7 +1,7 @@
 """Die Bereiche des Lagers und der eine Satz je Bereich für die Startseite.
 
 Die Liste ist fest (Entscheid 2026-11-01: „nur feste Bereiche"),
-Begründung und Stufen in `RICHTUNG.md`. Sie steht hier und sonst nirgends:
+Begründung und Stufen in der Planung. Sie steht hier und sonst nirgends:
 das Frontend holt sie über `/api/bereiche`, statt eine zweite Liste zu führen.
 
 Jeder Bereich hat eine **Bauart**, und nur die entscheidet über die Logik:
@@ -34,8 +34,11 @@ from app.domain import DomainError
 from app.models import SHOPFLOOR_GRUENDE, Platz, Product, Sache, StockEntry
 from app.services.electronics import (
     AUSBUCHEN_NACH_TAGEN,
+    MAHNEN_NACH_TAGEN,
+    lange_verliehen,
     lange_vermisst,
     verkauf_empfohlen,
+    verliehen_seit,
     vermisst_seit,
 )
 from app.services.stats import StatsService
@@ -60,7 +63,7 @@ class Bereich:
     frist: str | None = None
     # Wie ein Posten über der Frist heißt („abgelaufen", „nicht mehr keimfähig").
     vorbei: str = "abgelaufen"
-    # Stufe aus RICHTUNG.md, die den Bereich öffnet; None = gebaut.
+    # Stufe aus der Planung, die den Bereich öffnet; None = gebaut.
     stufe: int | None = None
     # Ortsvorschläge für Aufrufer, die noch keinen Platz wählen (Lager-App
     # 0.1.0 bucht damit ein, `PlatzService.aus_ortstext`). Das Web wählt Plätze.
@@ -99,7 +102,7 @@ BEREICHE: tuple[Bereich, ...] = (
             gruende=("im_einsatz", "reparatur", "verkauf_vorbereiten"),
             kategorien=("Elektronik", "Haushaltsgeräte", "Werkzeug", "Möbel",
                         "Sport & Freizeit", "Sonstiges")),
-    # Der Titel kommt live aus medien (RICHTUNG.md „Filme & Medien"). Offen ist
+    # Der Titel kommt live aus medien (der Planung „Filme & Medien"). Offen ist
     # der Bereich nur, wenn die Anbindung steht und der Mandant der ist, dem der
     # Katalog gehoert (medien ist einbenutzig); sonst ausgegraut mit einem Satz.
     Bereich("medien", "Filme & Medien", EXEMPLAR,
@@ -213,6 +216,18 @@ def _vermisst_satz(db: Session, stuecke: list[Sache]) -> dict | None:
     return _satz("vermisst", f"{_anzahl(n, 'Stück', 'Stücke')} {verb} vermisst.", n, blockiert=True)
 
 
+def _verliehen_satz(db: Session, stuecke: list[Sache]) -> dict | None:
+    """Stufe 7b, die Mahnliste als Kachelsatz (Owner: kein Push). Ohne Namen:
+    das Lager kennt nur die Kennung des Kontakts. Erst ab `MAHNEN_NACH_TAGEN`
+    spricht der Satz, und er blockiert nicht: verliehen ist kein Fehler."""
+    lange = sum(1 for t in verliehen_seit(db, stuecke).values() if lange_verliehen(t))
+    if not lange:
+        return None
+    verb = "ist" if lange == 1 else "sind"
+    return _satz("verliehen_lange", f"{_anzahl(lange, 'Stück', 'Stücke')} {verb} seit über "
+                 f"{MAHNEN_NACH_TAGEN} Tagen verliehen.", lange)
+
+
 def _stueck_satz(db: Session) -> dict:
     stuecke = db.execute(select(Sache).where(Sache.bereich == "technik", Sache.im_bestand())
                          ).scalars().all()
@@ -221,6 +236,9 @@ def _stueck_satz(db: Session) -> dict:
     vermisst = _vermisst_satz(db, stuecke)
     if vermisst:
         return vermisst
+    verliehen = _verliehen_satz(db, stuecke)
+    if verliehen:
+        return verliehen
     lohnend = sum(1 for a in stuecke if verkauf_empfohlen(a))
     if lohnend:
         verb = "lohnt" if lohnend == 1 else "lohnen"
@@ -251,6 +269,9 @@ def _exemplar_satz(db: Session, b: Bereich) -> dict:
     vermisst = _vermisst_satz(db, stuecke)
     if vermisst:
         return vermisst
+    verliehen = _verliehen_satz(db, stuecke)
+    if verliehen:
+        return verliehen
     offen = sum(1 for s in stuecke if s.verbleib == "shopfloor" and s.shopfloor_grund is None)
     if offen:
         verb = "wartet" if offen == 1 else "warten"

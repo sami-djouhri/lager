@@ -1,6 +1,6 @@
 """Werkstatt-Material (Stufe 6, Bauart `fundort`): wo ein Ding liegt, sonst nichts.
 
-Owner 2026-11-01 (RICHTUNG.md): eine Zeile je Ding („Schrauben M6"), ohne
+Owner 2026-11-01 (der Planung): eine Zeile je Ding („Schrauben M6"), ohne
 Menge, Wert und Verbleib-Pflicht, damit „wo ist …" das Ding findet und nicht nur
 das Fach. Einbuchen heisst Fach scannen, dann Namen tippen, Zeile um Zeile; kein
 Etikett am Ding.

@@ -14,6 +14,7 @@ from app.schemas import (
     VerlaufEintragOut,
     AbgangIn,
     BildOut,
+    VerleihenIn,
     ElectronicAssetCreate,
     ElectronicAssetOut,
     ElectronicAssetUpdate,
@@ -26,8 +27,10 @@ from app.schemas import (
 )
 from app.services.electronics import (
     ElectronicAssetService,
+    lange_verliehen,
     lange_vermisst,
     verkauf_empfohlen,
+    verliehen_seit,
     vermisst_seit,
 )
 from app.services import erkennung, fotos, medien, verkaufsstelle
@@ -42,11 +45,21 @@ logger = get_logger(__name__)
 MAX_PAGE_LIMIT = 500
 
 
+def _seit(db: Session, assets: list[Sache]) -> dict[int, datetime]:
+    """Seit wann vermisst oder verliehen, je Sache (beides schliesst sich aus)."""
+    return {**vermisst_seit(db, assets), **verliehen_seit(db, assets)}
+
+
 def _asset_out(asset: Sache, seit: dict[int, datetime] | None = None) -> ElectronicAssetOut:
-    vermisst = (seit or {}).get(asset.id)
+    am = (seit or {}).get(asset.id)
+    vermisst = am if asset.verbleib == "vermisst" else None
+    verliehen = am if asset.verbleib == "verliehen" else None
     return ElectronicAssetOut(
         vermisst_seit=vermisst,
         ausbuchen_vorschlagen=lange_vermisst(vermisst),
+        verliehen_an=asset.verliehen_an,
+        verliehen_seit=verliehen,
+        mahnen=lange_verliehen(verliehen),
         id=asset.id,
         kennung=asset.kennung,
         name=asset.name,
@@ -134,7 +147,7 @@ def list_assets(
         offset=offset,
         limit=limit,
     )
-    seit = vermisst_seit(db, assets)
+    seit = _seit(db, assets)
     return Page[ElectronicAssetOut](
         items=[_asset_out(a, seit) for a in assets],
         total=total,
@@ -241,7 +254,7 @@ def get_asset(asset_id: int, db: Session = Depends(get_db)):
     asset = svc.get(asset_id)
     if not asset:
         raise DomainError("Elektronik-Asset nicht gefunden", {"asset_id": asset_id})
-    return _asset_out(asset, vermisst_seit(db, [asset]))
+    return _asset_out(asset, _seit(db, [asset]))
 
 
 @router.post("", response_model=ElectronicAssetOut, status_code=201)
@@ -281,6 +294,29 @@ def abgang_zuruecknehmen(asset_id: int, db: Session = Depends(get_db)):
     asset = ElectronicAssetService(db).abgang_zuruecknehmen(asset_id)
     db.commit()
     db.refresh(asset)
+    return _asset_out(asset)
+
+
+@router.post("/{asset_id}/verleihen", response_model=ElectronicAssetOut)
+def verleihen(asset_id: int, body: VerleihenIn, db: Session = Depends(get_db)):
+    """Verliehen an einen Kontakt (Stufe 7b). Nur die Kennung, nie ein Name;
+    der Platz bleibt, damit „zurueck" weiss, wohin die Sache gehoert."""
+    asset = ElectronicAssetService(db).verleihen(asset_id, body.an)
+    db.commit()
+    db.refresh(asset)
+    if asset.bereich == medien.BEREICH:
+        medien.anstossen()
+    return _asset_out(asset, _seit(db, [asset]))
+
+
+@router.post("/{asset_id}/zurueck", response_model=ElectronicAssetOut)
+def zurueckbekommen(asset_id: int, db: Session = Depends(get_db)):
+    """Die verliehene Sache ist wieder da: an ihren Platz, ohne Platz auf den Shopfloor."""
+    asset = ElectronicAssetService(db).zurueckbekommen(asset_id)
+    db.commit()
+    db.refresh(asset)
+    if asset.bereich == medien.BEREICH:
+        medien.anstossen()
     return _asset_out(asset)
 
 

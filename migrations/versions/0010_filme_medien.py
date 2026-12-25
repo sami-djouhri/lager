@@ -4,7 +4,7 @@ Revision ID: 0010
 Revises: 0009
 Create Date: 2026-11-01
 
-Stufe 5a aus RICHTUNG.md:
+Stufe 5a aus der Planung:
 
 * `sache` bekommt die Felder eines Exemplars (`titel_id` aus dem medien-Katalog,
   `teil`, `edition`, `medium`, `medientyp`, `titel_huelle`).

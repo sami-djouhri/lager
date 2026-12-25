@@ -4,7 +4,7 @@ Revision ID: 0009
 Revises: 0008
 Create Date: 2026-11-01
 
-Stufe 4 aus RICHTUNG.md („Einbuchen- und Lagern-Lauf"):
+Stufe 4 aus der Planung („Einbuchen- und Lagern-Lauf"):
 
 * `einkauf`: ein Einbuch-Lauf mit Gesamtbetrag und Laden („Gesamt plus
   Einzelpreis", nichts wird bei Vorräten verteilt).

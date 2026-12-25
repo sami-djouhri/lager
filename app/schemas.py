@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Any, Generic, Literal, TypeVar
+from typing import Annotated, Any, Generic, Literal, TypeVar
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.domain import UNIT_SCALE, normalise_unit
+from app.domain import UNIT_SCALE, DomainError, validate_unit
 
 
 def _scale_amount_with_unit(data: dict, amount_key: str, unit_key: str = "unit") -> dict:
@@ -52,9 +52,29 @@ class NutritionInfo(BaseModel):
 # ---------------------------------------------------------------------------
 
 def _normalise_unit_field(v: str | None) -> str | None:
+    """Eingegebene Einheit pruefen und auf die Basiseinheit bringen (422 bei Unbekanntem)."""
     if v is None:
         return v
-    return normalise_unit(v)
+    try:
+        return validate_unit(v)
+    except DomainError as fehler:
+        raise ValueError(fehler.message) from None
+
+
+def _pruefe_einheit_feld(v: str | None) -> str | None:
+    """Wie oben, laesst den Wert aber stehen.
+
+    Fuer Felder, deren Menge der Dienst erst spaeter mit der Einheit skaliert
+    (``normalise_amount``): wuerde hier schon aus "kg" ein "g", ginge der
+    Faktor verloren und 1 kg wuerde als 1 g gebucht.
+    """
+    if v is None:
+        return v
+    _normalise_unit_field(v)
+    return v
+
+
+Packungsgroesse = Annotated[int, Field(gt=0, le=1_000_000)]
 
 
 class ProductCreate(BaseModel):
@@ -64,14 +84,14 @@ class ProductCreate(BaseModel):
     category: str | None = Field(None, max_length=100)
     default_unit: str = Field("g", max_length=20)
     nutrition_per_100: NutritionInfo | None = None
-    typical_pack_sizes: list[int] = []
+    typical_pack_sizes: list[Packungsgroesse] = Field(default_factory=list, max_length=50)
     shelf_life_type: str = Field("MHD", max_length=20)
     shelf_life_days_default: int | None = Field(None, ge=0, le=3650)
     image_url: str | None = Field(None, max_length=500)
     synonyms: list[str] = []
-    min_stock: float | None = Field(None, ge=0)
+    min_stock: float | None = Field(None, ge=0, le=1_000_000)
     min_stock_unit: str | None = Field(None, max_length=20)
-    max_stock: float | None = Field(None, ge=0)
+    max_stock: float | None = Field(None, ge=0, le=1_000_000)
 
     @model_validator(mode="before")
     @classmethod
@@ -93,14 +113,14 @@ class ProductUpdate(BaseModel):
     category: str | None = Field(None, max_length=100)
     default_unit: str | None = Field(None, max_length=20)
     nutrition_per_100: NutritionInfo | None = None
-    typical_pack_sizes: list[int] | None = None
+    typical_pack_sizes: list[Packungsgroesse] | None = Field(None, max_length=50)
     shelf_life_type: str | None = Field(None, max_length=20)
     shelf_life_days_default: int | None = None
     image_url: str | None = Field(None, max_length=500)
     synonyms: list[str] | None = None
-    min_stock: float | None = Field(None, ge=0)
+    min_stock: float | None = Field(None, ge=0, le=1_000_000)
     min_stock_unit: str | None = Field(None, max_length=20)
-    max_stock: float | None = Field(None, ge=0)
+    max_stock: float | None = Field(None, ge=0, le=1_000_000)
 
     @model_validator(mode="before")
     @classmethod
@@ -466,6 +486,8 @@ class ElectronicAssetUpdate(BaseModel):
     platz_id: int | None = None
     verbleib: str | None = Field(None, max_length=20)
     shopfloor_grund: str | None = Field(None, max_length=30)
+    # Nur mit `verbleib="verliehen"`: Kennung des Kontakts (Stufe 7b).
+    verliehen_an: str | None = Field(None, max_length=64)
     location: str | None = Field(None, max_length=80)
     usage_status: str | None = Field(None, max_length=50)
     purchase_date: date | None = None
@@ -516,6 +538,12 @@ class BildOut(BaseModel):
     datei: str | None = None
 
 
+class VerleihenIn(BaseModel):
+    """Stufe 7b: die Kennung eines Kontakts aus Saganta Kontakte, kein Name."""
+
+    an: str = Field(..., min_length=1, max_length=64)
+
+
 class AbgangIn(BaseModel):
     """Verkauft oder Weg (Stufe 7a). Ohne Datum gilt heute."""
 
@@ -562,6 +590,11 @@ class ElectronicAssetOut(BaseModel):
     # Ausbuchen vorschlaegt (`AUSBUCHEN_NACH_TAGEN`). Gebucht wird nie von selbst.
     vermisst_seit: datetime | None = None
     ausbuchen_vorschlagen: bool = False
+    # Stufe 7b: Kennung des Kontakts (nie ein Name), seit wann (aus dem Verlauf)
+    # und ob der Kachelsatz anmahnt (`MAHNEN_NACH_TAGEN`).
+    verliehen_an: str | None = None
+    verliehen_seit: datetime | None = None
+    mahnen: bool = False
     usage_status: str
     in_active_use: bool
     purchase_date: date | None
@@ -783,6 +816,7 @@ class EinbuchenIn(BaseModel):
     # Vorrat: Antwort auf `menge_fehlt`, sonst leer (Packungsgroesse gewinnt).
     menge: float | None = Field(None, gt=0, le=1_000_000)
     einheit: str | None = Field(None, max_length=20)
+    _einheit_pruefen = field_validator("einheit", mode="before")(_pruefe_einheit_feld)
     mhd: date | None = None
     # Kategorie aus dem Vorschlag (OpenFoodFacts) beim Anlegen eines Produkts.
     kategorie: str | None = Field(None, max_length=100)
@@ -1032,3 +1066,68 @@ class RegalOut(BaseModel):
     titel_offen: int
     medien_aus: bool = False
     buecher: list[RegalBuchOut]
+
+
+BON_ARTEN = ("ware", "pfand", "tuete", "rabatt")
+
+
+class BonZeileIn(BaseModel):
+    """Eine Zeile, wie der Leser der Kette sie aus dem e-Bon liest."""
+    text: str = Field(..., min_length=1, max_length=120)
+    # Zeilenbetrag in Euro (Anzahl x Einzelpreis); Rabatt und Leergut negativ.
+    betrag: float = Field(..., ge=-10_000, le=10_000)
+    anzahl: float = Field(1, gt=0, le=1000)
+    # Setzt der Leser, wenn er es weiss; sonst entscheidet app/services/bon.py.
+    art: str | None = Field(None, max_length=10)
+
+
+class BonZuordnungIn(BaseModel):
+    """Ein Kuerzel einem Produkt zuordnen: vorhandenes per ``product_id`` oder
+    neues per ``name``. ``menge``/``einheit`` je Bonzeile mit Anzahl 1."""
+    kuerzel: str = Field(..., min_length=1, max_length=120)
+    product_id: int | None = None
+    name: str | None = Field(None, max_length=200)
+    bereich: str = Field("lebensmittel", max_length=20)
+    menge: float | None = Field(None, gt=0, le=1_000_000)
+    einheit: str | None = Field(None, max_length=20)
+
+    _einheit_pruefen = field_validator("einheit", mode="before")(_pruefe_einheit_feld)
+
+
+class BonIn(BaseModel):
+    kette: str = Field(..., max_length=20)
+    am: date
+    # Bonsumme; stimmt sie nicht mit den Zeilen ueberein, bucht nichts.
+    gesamt: float | None = Field(None, gt=0, le=1_000_000)
+    zeilen: list[BonZeileIn] = Field(..., min_length=1, max_length=300)
+    zuordnungen: list[BonZuordnungIn] = Field(default_factory=list, max_length=300)
+
+
+class BonZeileOut(BaseModel):
+    text: str
+    kuerzel: str
+    betrag: float
+    anzahl: float
+    art: str
+    # ware: bekannt (gelernt) | zugeordnet (aus diesem Aufruf) | offen
+    stand: str | None = None
+    product_id: int | None = None
+    product_name: str | None = None
+    menge: float | None = None
+    einheit: str | None = None
+    vorschlaege: list[dict] = []
+
+
+class BonOut(BaseModel):
+    kette: str
+    am: date
+    gesamt: float | None
+    zeilensumme: float
+    summe_stimmt: bool
+    zeilen: list[BonZeileOut]
+    offen: list[str]
+    nicht_ware: float
+    # Nach dem Buchen, oder wenn derselbe Bon schon gebucht ist:
+    einkauf_id: int | None = None
+    schon_gebucht: bool = False
+    posten: list[int] = []

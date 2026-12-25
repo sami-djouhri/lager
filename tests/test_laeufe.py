@@ -1,4 +1,4 @@
-"""Einbuchen- und Lagern-Lauf, Einkauf, Fotos (Stufe 4, RICHTUNG.md).
+"""Einbuchen- und Lagern-Lauf, Einkauf, Fotos (Stufe 4, der Planung).
 
 Jeder Test haelt einen Entscheid vom 2026-11-01 fest, nicht eine
 Implementierung: ein Posten je MHD, Gesamt plus Einzelpreis ohne Verteilung bei

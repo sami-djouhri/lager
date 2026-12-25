@@ -1,6 +1,6 @@
 """Stufe 7a: Vermisst, Abgang (Verkauft, Weg) und das Abholen aus medien.
 
-Die Zeile bleibt (Owner, RICHTUNG.md): ein Abgang faellt aus jeder Liste,
+Die Zeile bleibt (Owner, der Planung): ein Abgang faellt aus jeder Liste,
 „was hatte ich mal" bleibt beantwortbar. Geprueft wird deshalb vor allem, dass
 die Sache aus allen Listen verschwindet und aus der Gegenliste nicht.
 """
