@@ -8,7 +8,7 @@
 # gegen ein anderes httpx laufen lassen als den Dienst.
 #
 # Anheben: Versionen hier aendern, bash run-tests.sh, Zahl der Tests vergleichen.
-pytest==8.4.2
+pytest==9.0.3
 iniconfig==2.3.0
 packaging==26.0
 pluggy==1.6.0
