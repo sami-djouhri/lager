@@ -189,7 +189,7 @@ def _platz_neu(db: Session, felder: dict, vor_commit: Callable[[], None]) -> dic
     if platz is None:
         platz = svc.anlegen(name=body.name, art=body.art, eltern_id=body.eltern_id,
                             inhalt=body.inhalt, bereich=body.bereich, kennung=body.kennung,
-                            gilt_angebrochen=body.gilt_angebrochen)
+                            gilt_angebrochen=body.gilt_angebrochen, streng=body.streng)
     vor_commit()
     db.commit()
     db.refresh(platz)

@@ -14,6 +14,8 @@ services:
     user: "1000:1000"
     ports:
       - "127.0.0.1:8095:8000"
+    extra_hosts:
+      - "node1.lan:192.0.2.10"  # TLS zu den node1-Diensten ueber den Namen im Zertifikat (226d7c06), nicht ueber DNS
     volumes:
       - lager-data:/app/data
     env_file:
@@ -22,6 +24,8 @@ services:
         required: false
     environment:
       - DATABASE_URL=sqlite:////app/data/app.db
+      # marktdienst ueber den TLS-Vorbau auf node1 (226d7c06); das Literal ueberstimmt die .env.
+      - MARKTDIENST_BASE_URL=${FLUX1_MARKTDIENST_URL:-https://node1.lan:18120}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready')"]
       interval: 2m

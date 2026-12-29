@@ -562,3 +562,109 @@ def test_auswahl_nimmt_auch_sachen_mit_grund_und_laesst_sich_zuruecknehmen(clien
     a = client.get(f"/api/electronics/{s['id']}").json()
     assert a["verbleib"] == "shopfloor" and a["shopfloor_grund"] == "reparatur"
     assert a["platz_id"] == keller["id"]
+
+
+def _keller(client):
+    """Raum Keller mit Schalter `streng`, darin ein Regal mit Fach."""
+    r = client.post("/api/plaetze", json={"name": "Keller", "art": "raum", "streng": True})
+    assert r.status_code == 201, r.text
+    keller = r.json()
+    assert keller["streng"] is True
+    regal = _platz(client, "Regal 1", art="regal", eltern=keller["id"])
+    fach = _platz(client, "Fach oben", art="fach", eltern=regal["id"])
+    # Der Schalter gilt nur am Raum; das Fach erbt ihn, traegt ihn aber nicht selbst.
+    assert fach["streng"] is False
+    return keller, fach
+
+
+def test_im_keller_ist_jede_packung_eine_zeile(client):
+    """Owner R5.1: im Keller legt derselbe Scan im selben Lauf eine neue Zeile an,
+    auch im Fach darunter; ausserhalb bleibt es bei einem Posten je MHD."""
+    _keller_raum, fach = _keller(client)
+    _produkt(client, typical_pack_sizes=[1], shelf_life_days_default=10)
+    a = _ein(client, code=EAN, platz_id=fach["id"])
+    b = _ein(client, code=EAN, platz_id=fach["id"], lauf_posten=[a["posten"]["id"]])
+    assert b["art"] == "neu" and b["posten"]["id"] != a["posten"]["id"]
+    assert a["posten"]["quantity"] == 1 and b["posten"]["quantity"] == 1
+    kueche = _platz(client, "Küche")
+    c = _ein(client, code=EAN, platz_id=kueche["id"])
+    d = _ein(client, code=EAN, platz_id=kueche["id"], lauf_posten=[c["posten"]["id"]])
+    assert d["art"] == "mehr" and d["posten"]["id"] == c["posten"]["id"]
+
+
+def test_auslagern_im_keller_nimmt_das_frueheste_mhd(client):
+    """Owner R5.1: FEFO im Keller, ohne MHD-Rueckfrage; ohne MHD kommt zuletzt.
+    Ein genanntes MHD gilt weiter."""
+    _keller_raum, fach = _keller(client)
+    _produkt(client)
+    bald = (date.today() + timedelta(days=4)).isoformat()
+    spaet = (date.today() + timedelta(days=11)).isoformat()
+    p_spaet = _ein(client, code=EAN, mhd=spaet, platz_id=fach["id"])["posten"]
+    p_ohne = _ein(client, code=EAN, platz_id=fach["id"])["posten"]
+    p_bald = _ein(client, code=EAN, mhd=bald, platz_id=fach["id"])["posten"]
+    erg = _lagern(client, richtung="aus", code=EAN)
+    assert erg["art"] == "gebucht" and erg["ding"]["id"] == p_bald["id"]
+    erg = _lagern(client, richtung="aus", code=EAN, ohne_mhd=True)
+    assert erg["art"] == "gebucht" and erg["ding"]["id"] == p_ohne["id"]
+    erg = _lagern(client, richtung="aus", code=EAN)
+    assert erg["art"] == "gebucht" and erg["ding"]["id"] == p_spaet["id"]
+
+
+def test_auslagern_ausserhalb_des_kellers_fragt_weiter(client):
+    kueche = _platz(client, "Küche")
+    _produkt(client)
+    for tage in (4, 11):
+        mhd = (date.today() + timedelta(days=tage)).isoformat()
+        _ein(client, code=EAN, mhd=mhd, platz_id=kueche["id"])
+    assert _lagern(client, richtung="aus", code=EAN)["art"] == "welches"
+
+
+def test_streng_schalten_steht_im_verlauf(client):
+    raum = _platz(client, "Vorratsraum")
+    r = client.put(f"/api/plaetze/{raum['id']}", json={"streng": True})
+    assert r.status_code == 200, r.text
+    assert r.json()["streng"] is True
+    # Ein Aendern ohne das Feld laesst den Schalter stehen.
+    r = client.put(f"/api/plaetze/{raum['id']}", json={"name": "Vorratskeller"})
+    assert r.json()["streng"] is True
+
+
+def test_auslagern_aus_dem_keller_legt_die_packung_in_die_wohnung(client):
+    """K3: Keller raus heisst Wohnung, nicht verbraucht. Die Packung behaelt ihre
+    Menge, liegt danach im Raum Wohnung, und das Journal zeigt eine Bewegung
+    vom Keller dorthin. Ausserhalb des Kellers bleibt Auslagern ohne Platz."""
+    _keller_raum, fach = _keller(client)
+    _produkt(client)
+    p = _ein(client, code=EAN, platz_id=fach["id"])["posten"]
+    erg = _lagern(client, richtung="aus", code=EAN)
+    assert erg["art"] == "gebucht" and erg["ding"]["id"] == p["id"]
+    wohnung = [x for x in client.get("/api/plaetze").json() if x["name"] == "Wohnung"]
+    assert len(wohnung) == 1 and wohnung[0]["art"] == "raum" and wohnung[0]["streng"] is False
+    posten = client.get(f"/api/stock/{p['id']}").json()
+    assert posten["platz_id"] == wohnung[0]["id"] and posten["quantity"] == p["quantity"]
+    j = client.get("/api/journal", params={"art": "bewegung"}).json()["eintraege"]
+    zug = [e for e in j if e["nach"].endswith(" Wohnung")]
+    assert len(zug) == 1 and "Keller" in zug[0]["von"]
+
+    # Ein zweites Auslagern findet den Raum wieder, statt einen neuen anzulegen.
+    _ein(client, code=EAN, platz_id=fach["id"])
+    _lagern(client, richtung="aus", code=EAN)
+    assert len([x for x in client.get("/api/plaetze").json() if x["name"] == "Wohnung"]) == 1
+
+    # Aus der Kueche ausgelagert hat die Packung danach keinen Platz.
+    kueche = _platz(client, "Küche")
+    _produkt(client, name="Milch", barcode=EAN2)
+    q = _ein(client, code=EAN2, platz_id=kueche["id"])["posten"]
+    _lagern(client, richtung="aus", code=EAN2)
+    assert client.get(f"/api/stock/{q['id']}").json()["platz_id"] is None
+
+
+def test_auslagern_aus_dem_keller_laesst_sich_zuruecknehmen(client):
+    _keller_raum, fach = _keller(client)
+    _produkt(client)
+    p = _ein(client, code=EAN, platz_id=fach["id"])["posten"]
+    erg = _lagern(client, richtung="aus", code=EAN)
+    r = client.post("/api/laeufe/lagern/zuruecknehmen",
+                    json={"posten_id": p["id"], "vorher_platz_id": erg["vorher_platz_id"]})
+    assert r.status_code == 200, r.text
+    assert client.get(f"/api/stock/{p['id']}").json()["platz_id"] == fach["id"]

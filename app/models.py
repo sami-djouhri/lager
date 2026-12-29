@@ -224,6 +224,11 @@ class Platz(Base):
     gilt_angebrochen: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="0"
     )
+    # Hier (auch in Plaetzen darunter) wird lueckenlos gefuehrt: jede Packung
+    # eine Zeile, Auslagern nach FEFO (app/planbar.py, VORRAT_KONZEPT.md). Keller.
+    streng: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc), server_default=func.now()
     )

@@ -354,6 +354,32 @@ class TurnoverResult(BaseModel):
     days_analysed: int
 
 
+class VorratstageArtikel(BaseModel):
+    product_id: int
+    product_name: str
+    keller_bestand: float
+    unit: str
+    tagesverbrauch: float
+    vorratstage: float
+    entnahmen: int
+
+
+class VorratstageOhneVerlauf(BaseModel):
+    product_id: int
+    product_name: str
+    keller_bestand: float
+    unit: str
+    entnahmen: int
+
+
+class VorratstageOut(BaseModel):
+    """Wie lange der Kellerbestand reicht (Z1, Entscheid C, `app/services/vorratstage.py`)."""
+    tage_analysiert: int
+    kleinster: VorratstageArtikel | None
+    je_artikel: list[VorratstageArtikel]
+    ohne_verlauf: list[VorratstageOhneVerlauf]
+
+
 class CategoryUnitWaste(BaseModel):
     """Verlustrechnung je Einheit: Mengen sind nur innerhalb einer Einheit addierbar."""
 
@@ -692,6 +718,7 @@ class BereichOut(BaseModel):
     gruende: list[GrundOut] = []
     satz: BereichSatzOut
     titel_verweis: str | None = None
+    digital_verweis: str | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -706,6 +733,7 @@ class PlatzCreate(BaseModel):
     bereich: str | None = Field(None, max_length=20)
     kennung: str | None = Field(None, max_length=12)
     gilt_angebrochen: bool = False
+    streng: bool = False
 
 
 class PlatzReservierenIn(BaseModel):
@@ -719,6 +747,7 @@ class PlatzUpdate(BaseModel):
     inhalt: str | None = Field(None, max_length=2000)
     bereich: str | None = Field(None, max_length=20)
     gilt_angebrochen: bool | None = None
+    streng: bool | None = None
 
 
 class PlatzOut(BaseModel):
@@ -731,6 +760,7 @@ class PlatzOut(BaseModel):
     inhalt: str | None = None
     bereich: str | None = None
     gilt_angebrochen: bool = False
+    streng: bool = False
     kinder: int = 0
     posten: int = 0
     sachen: int = 0
@@ -872,6 +902,7 @@ class EinbuchenOut(BaseModel):
 
 class LagernIn(BaseModel):
     # ein = nur Offenes einlagern, um = Eingelagertes umziehen, aus = auf den Shopfloor
+    # (aus dem Keller, also unter `streng`: auf den Raum Wohnung, K3)
     richtung: str = Field(..., max_length=3)
     code: str = Field(..., min_length=1, max_length=150)
     platz_id: int | None = None

@@ -7,6 +7,9 @@ Noch nicht eingelagert (Shopfloor) ist planbar: frisch gekauft ist ungeoeffnet.
 Nur Mindestbestand, Einkaufsliste und „knapp“ rechnen mit planbar. Bestand,
 Verfuegbarkeit (`/api/stock/available`, MealPrep) und Fristen sehen weiter
 alles: was im Kuehlschrank liegt, soll eingeplant und aufgebraucht werden.
+
+Derselbe Baum traegt den Schalter `streng` (Keller, VORRAT_KONZEPT.md): dort ist
+jede Packung eine Zeile, und Auslagern nimmt die mit dem fruehesten MHD.
 """
 
 from __future__ import annotations
@@ -19,8 +22,17 @@ from app.models import Platz, StockEntry
 
 def angebrochene_plaetze(db: Session) -> set[int]:
     """Plaetze mit Schalter samt allen Plaetzen darunter."""
+    return _mit_unterbaum(db, Platz.gilt_angebrochen)
+
+
+def strenge_plaetze(db: Session) -> set[int]:
+    """Plaetze unter dem Schalter `streng` (Keller), samt allen darunter."""
+    return _mit_unterbaum(db, Platz.streng)
+
+
+def _mit_unterbaum(db: Session, schalter) -> set[int]:
     eltern = dict(db.execute(select(Platz.id, Platz.eltern_id)).all())
-    markiert = set(db.execute(select(Platz.id).where(Platz.gilt_angebrochen.is_(True))).scalars())
+    markiert = set(db.execute(select(Platz.id).where(schalter.is_(True))).scalars())
     if not markiert:
         return set()
     ergebnis = set()
@@ -46,9 +58,18 @@ def planbar(db: Session):
 
 
 def platz_gilt_angebrochen(platz: Platz | None) -> bool:
+    return _schalter_im_pfad(platz, "gilt_angebrochen")
+
+
+def platz_ist_streng(platz: Platz | None) -> bool:
+    """Liegt der Platz im Keller (Schalter `streng` an ihm oder darueber)?"""
+    return _schalter_im_pfad(platz, "streng")
+
+
+def _schalter_im_pfad(platz: Platz | None, feld: str) -> bool:
     weg = set()
     while platz is not None and platz.id not in weg:
-        if platz.gilt_angebrochen:
+        if getattr(platz, feld):
             return True
         weg.add(platz.id)
         platz = platz.eltern

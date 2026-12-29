@@ -364,6 +364,7 @@ def abzug(db: Session) -> list[dict]:
         # Platz -> Dateiname; der Name wechselt mit jedem neuen Foto. medien sagt in
         # der Antwort, welche Bilder es haben will (`bilder_senden`).
         "bilder": s.bilder,
+        "eingebucht": s.created_at.date().isoformat() if s.created_at else None,
     } for s in zeilen]
 
 

@@ -153,6 +153,7 @@ class PlatzService:
         bereich: str | None = None,
         kennung: str | None = None,
         gilt_angebrochen: bool = False,
+        streng: bool = False,
     ) -> Platz:
         name = (name or "").strip()
         if not name:
@@ -176,6 +177,7 @@ class PlatzService:
             inhalt=(inhalt or None) if art == "kiste" else None,
             bereich=bereich if art == "kiste" else None,
             gilt_angebrochen=gilt_angebrochen,
+            streng=streng,
         )
         self.db.add(platz)
         self.db.flush()
@@ -202,6 +204,10 @@ class PlatzService:
             protokolliere(self.db, "platz", platz.id, "gilt_angebrochen",
                           platz.gilt_angebrochen, neu)
             platz.gilt_angebrochen = neu
+        if felder.get("streng") is not None:
+            neu = bool(felder["streng"])
+            protokolliere(self.db, "platz", platz.id, "streng", platz.streng, neu)
+            platz.streng = neu
         if platz.art == "kiste":
             inhalt = felder.get("inhalt", platz.inhalt)
             bereich = felder.get("bereich", platz.bereich)

@@ -47,6 +47,7 @@ from app.models import (
     Sache,
     StockEntry,
 )
+from app.planbar import platz_ist_streng
 from app.schemas import AbschlussIn, EinbuchenIn, LagernIn, ZuruecknehmenIn
 from app.services import medien
 from app.services.barcode import teil_aus_titel
@@ -62,6 +63,9 @@ from app.services.sachen import (
 )
 
 RICHTUNGEN = ("ein", "um", "aus")
+# Wohin eine Packung geht, die den Keller verlaesst (K3). Fehlt der Raum, legt
+# `aus_ortstext` ihn beim ersten Auslagern an.
+WOHNUNG = "Wohnung"
 
 
 # Medientyp zum Medium, wenn der Lauf keinen nennt; Scheiben ohne Eintrag
@@ -168,7 +172,7 @@ class LaufService:
             mhd = date.today() + timedelta(days=produkt.shelf_life_days_default)
         platz_id = platz.id if platz else None
 
-        if body.lauf_posten:
+        if body.lauf_posten and not platz_ist_streng(platz):
             frueher = self.db.execute(
                 select(StockEntry).where(
                     StockEntry.id.in_(body.lauf_posten),
@@ -560,12 +564,22 @@ class LaufService:
             passend = [p for p in alle if p.platz_id is not None]
             if body.richtung == "um":
                 passend = [p for p in passend if p.platz_id != ziel.id]
+            elif any(platz_ist_streng(p.platz) for p in passend):
+                # Liegt der Artikel im Keller und in der Wohnung, meint Auslagern
+                # den Keller (K3): die Wohnung ist geschaetzt und leert sich ueber
+                # Verbrauch, nicht ueber den Scan. Sonst fiele FEFO weg, sobald die
+                # erste Packung oben liegt.
+                passend = [p for p in passend if platz_ist_streng(p.platz)]
         if not passend:
             return Ergebnis(art="passt_nicht",
                             hinweis=_warum_nicht_posten(body.richtung, produkt, alle, ziel))
 
         mhds = sorted({p.mhd for p in passend}, key=lambda m: (m is None, m or date.max))
-        if len(mhds) > 1:
+        fefo = (body.richtung != "ein" and body.mhd is None and not body.ohne_mhd
+                and all(platz_ist_streng(p.platz) for p in passend))
+        if fefo and len(mhds) > 1:
+            passend = [p for p in passend if p.mhd == mhds[0]]
+        elif len(mhds) > 1:
             if body.mhd is None and not body.ohne_mhd:
                 return Ergebnis(art="welches", mhds=mhds)
             gewaehlt = None if body.ohne_mhd else body.mhd
@@ -575,7 +589,14 @@ class LaufService:
         posten = passend[0]
         vorher = pfad(posten.platz)
         vorher_platz_id = posten.platz_id
-        _posten_ins_fach(self.db, posten, None if body.richtung == "aus" else ziel)
+        if body.richtung == "aus":
+            # Keller raus heisst Wohnung, nicht verbraucht (VORRAT_KONZEPT.md, K3):
+            # die Packung wechselt nur den Platz, MealPrep kennt sie weiter, das
+            # Journal zeigt eine Bewegung. Ausserhalb des Kellers bleibt es beim
+            # Auslagern ohne Platz.
+            ziel = (PlatzService(self.db).aus_ortstext(WOHNUNG)
+                    if platz_ist_streng(posten.platz) else None)
+        _posten_ins_fach(self.db, posten, ziel)
         self.db.flush()
         return Ergebnis(art="gebucht", posten=posten, vorher_pfad=vorher,
                         vorher_platz_id=vorher_platz_id)

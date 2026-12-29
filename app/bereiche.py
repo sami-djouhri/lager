@@ -347,6 +347,8 @@ def uebersicht(db: Session) -> list[dict]:
             "satz": satz,
             "titel_verweis": (f"{settings.MEDIEN_WEB_URL.rstrip('/')}/#werk-von/{{titel_id}}"
                               if b.bauart == EXEMPLAR and settings.MEDIEN_WEB_URL else None),
+            "digital_verweis": (f"{settings.MEDIEN_WEB_URL.rstrip('/')}/#lager/abgleich"
+                                if b.bauart == EXEMPLAR and settings.MEDIEN_WEB_URL else None),
         })
     return aus
 

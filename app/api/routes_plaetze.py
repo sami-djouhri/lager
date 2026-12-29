@@ -44,6 +44,7 @@ def _platz_out(p: Platz, belegung: dict[int, dict[str, int]]) -> PlatzOut:
         inhalt=p.inhalt,
         bereich=p.bereich,
         gilt_angebrochen=p.gilt_angebrochen,
+        streng=p.streng,
         kinder=b.get("kinder", 0),
         posten=b.get("posten", 0),
         sachen=b.get("sachen", 0),
@@ -160,7 +161,7 @@ def anlegen(body: PlatzCreate, db: Session = Depends(get_db)):
     platz = svc.anlegen(
         name=body.name, art=body.art, eltern_id=body.eltern_id,
         inhalt=body.inhalt, bereich=body.bereich, kennung=body.kennung,
-        gilt_angebrochen=body.gilt_angebrochen,
+        gilt_angebrochen=body.gilt_angebrochen, streng=body.streng,
     )
     db.commit()
     db.refresh(platz)

@@ -370,6 +370,9 @@ export default function WertsachenPage() {
       <div className="lauf-knoepfe">
         <Link to={weg(schluessel, 'lauf')} className="btn btn-primary">Einbuchen mit Scanner</Link>
         {exemplar && <Link to={weg(schluessel, 'regal')} className="btn btn-secondary">Bücherregal</Link>}
+        {exemplar && bereich?.digital_verweis && (
+          <a href={bereich.digital_verweis} className="btn btn-secondary">Noch digital machen</a>
+        )}
         {ohneStrichcode.length > 0 && (
           <button type="button" className="btn btn-secondary"
             onClick={() => sachEtikettenDrucken(ohneStrichcode).catch((e) => setError(fehlertext(e)))}>

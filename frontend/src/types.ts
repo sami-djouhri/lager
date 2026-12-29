@@ -20,6 +20,7 @@ export type AvailabilityOut = Schemas['AvailabilityOut'];
 export type ExpiryForecastItem = Schemas['ExpiryForecastItem'];
 export type ConsumptionByProduct = Schemas['ConsumptionByProduct'];
 export type WasteSummary = Schemas['WasteSummary'];
+export type VorratstageOut = Schemas['VorratstageOut'];
 export type TurnoverResult = Schemas['TurnoverResult'];
 export type CategoryAnalyticsItem = Schemas['CategoryAnalyticsItem'];
 export type LowStockItem = Schemas['LowStockItem'];

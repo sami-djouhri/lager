@@ -152,6 +152,21 @@ export default function PlatzPage() {
             Was hier liegt, auch in Plätzen darunter, zählt nicht für den Mindestbestand
             und geht nur ganz ab. Für den Kühlschrank gedacht.
           </p>
+          <label className="form-label schalter-zeile">
+            <input
+              type="checkbox"
+              checked={p.streng}
+              onChange={(e) => speichern(
+                { streng: e.target.checked },
+                e.target.checked ? 'Wird jetzt streng geführt' : 'Wird nicht mehr streng geführt',
+              )}
+            />
+            Streng führen
+          </label>
+          <p className="seiten-satz">
+            Hier, auch in Plätzen darunter, ist jede Packung eine eigene Zeile, und beim
+            Auslagern geht die zuerst, die am frühesten abläuft. Für den Keller gedacht.
+          </p>
         </div>
       )}
 

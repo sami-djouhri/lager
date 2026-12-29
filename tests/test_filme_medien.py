@@ -232,6 +232,8 @@ def test_titelverweis_nur_bei_filmen(client, katalog):
     b = _bereich(client, "medien")
     assert b["titel_verweis"] == "https://medien.home.arpa/#werk-von/{titel_id}"
     assert _bereich(client, "technik")["titel_verweis"] is None
+    assert b["digital_verweis"] == settings.MEDIEN_WEB_URL.rstrip("/") + "/#lager/abgleich"
+    assert _bereich(client, "technik")["digital_verweis"] is None
 
 
 def test_titelsuche_geht_durchs_lager(client, katalog):
@@ -273,6 +275,9 @@ def test_spiegel_enthaelt_nur_filme_mit_allem_was_medien_braucht(client, katalog
     assert (s["kennung"], s["titel_id"], s["teil"], s["medium"], s["zustand"], s["einstand"]) == \
         ("S-0001", 7, "Staffel 2", "DVD", "Gut", 4.5)
     assert s["verbleib"] == "shopfloor" and s["platz"] is None
+    # Der Tag des Einbuchens geht mit (medien: „neu eingebucht, noch nicht digital“).
+    from datetime import date
+    assert s["eingebucht"] == date.today().isoformat()
 
 
 def test_fremder_mandant_sieht_den_bereich_zu(client, katalog, db_session, monkeypatch):

@@ -12,6 +12,13 @@ RUN npm run build
 # Upgrade-Schicht, jede Nacht frisch gebaut. Ein Bau mit --pull holt den Stand der Nacht.
 FROM 127.0.0.1:5000/homelab/python:3.13 AS backend
 
+# Homelab-Root (step-ca) im Systemspeicher: die node1-Dienste sollen ueber TLS erreichbar
+# werden (Aufgabe 226d7c06, Welle 4, marktdienst 8120). httpx nimmt sonst nur certifi;
+# SSL_CERT_FILE zeigt es auf den Systemspeicher (Form wie bibliothek und wissen).
+COPY homelab-ca-root.crt /usr/local/share/ca-certificates/homelab-ca-root.crt
+RUN update-ca-certificates
+ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+
 WORKDIR /app
 
 COPY pyproject.toml .

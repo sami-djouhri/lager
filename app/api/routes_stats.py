@@ -11,9 +11,11 @@ from app.schemas import (
     ExpiryForecastItem,
     LowStockItem,
     TurnoverResult,
+    VorratstageOut,
     WasteSummary,
 )
 from app.services.stats import StatsService
+from app.services.vorratstage import vorratstage as _vorratstage
 
 router = APIRouter(prefix="/api/stats", tags=["stats"])
 critical_router = APIRouter(tags=["stats"])
@@ -124,3 +126,16 @@ def turnover_rate(product_id: int, days: int = Query(90, ge=1, le=365), db: Sess
     if result is None:
         return None
     return result
+
+
+@router.get("/vorratstage", response_model=VorratstageOut)
+def vorratstage(
+    tage: int = Query(90, ge=7, le=365),
+    bereich: str | None = None,
+    db: Session = Depends(get_db),
+):
+    """Wie lange der Kellerbestand reicht: je Essential Kellerbestand durch den
+    Tagesverbrauch aus den Kellerentnahmen; ``kleinster`` ist die Kennzahl.
+    Ohne genug Entnahmen steht ein Essential unter ``ohne_verlauf``, nie mit
+    einer geratenen Zahl (VORRAT_KONZEPT.md, Entscheid C)."""
+    return _vorratstage(db, tage=tage, bereich=bereich)

@@ -339,6 +339,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stats/vorratstage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vorratstage
+         * @description Wie lange der Kellerbestand reicht: je Essential Kellerbestand durch den
+         *     Tagesverbrauch aus den Kellerentnahmen; ``kleinster`` ist die Kennzahl.
+         *     Ohne genug Entnahmen steht ein Essential unter ``ohne_verlauf``, nie mit
+         *     einer geratenen Zahl (VORRAT_KONZEPT.md, Entscheid C).
+         */
+        get: operations["vorratstage_api_stats_vorratstage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/critical": {
         parameters: {
             query?: never;
@@ -1640,6 +1663,8 @@ export interface components {
             satz: components["schemas"]["BereichSatzOut"];
             /** Titel Verweis */
             titel_verweis?: string | null;
+            /** Digital Verweis */
+            digital_verweis?: string | null;
         };
         /** BereichSatzOut */
         BereichSatzOut: {
@@ -2856,6 +2881,11 @@ export interface components {
              * @default false
              */
             gilt_angebrochen?: boolean;
+            /**
+             * Streng
+             * @default false
+             */
+            streng?: boolean;
         };
         /**
          * PlatzDingOut
@@ -2937,6 +2967,11 @@ export interface components {
              */
             gilt_angebrochen?: boolean;
             /**
+             * Streng
+             * @default false
+             */
+            streng?: boolean;
+            /**
              * Kinder
              * @default 0
              */
@@ -2969,6 +3004,8 @@ export interface components {
             bereich?: string | null;
             /** Gilt Angebrochen */
             gilt_angebrochen?: boolean | null;
+            /** Streng */
+            streng?: boolean | null;
         };
         /** PortfolioCategoryOut */
         PortfolioCategoryOut: {
@@ -3598,6 +3635,49 @@ export interface components {
              * Format: date
              */
             verplanen_ab: string;
+        };
+        /** VorratstageArtikel */
+        VorratstageArtikel: {
+            /** Product Id */
+            product_id: number;
+            /** Product Name */
+            product_name: string;
+            /** Keller Bestand */
+            keller_bestand: number;
+            /** Unit */
+            unit: string;
+            /** Tagesverbrauch */
+            tagesverbrauch: number;
+            /** Vorratstage */
+            vorratstage: number;
+            /** Entnahmen */
+            entnahmen: number;
+        };
+        /** VorratstageOhneVerlauf */
+        VorratstageOhneVerlauf: {
+            /** Product Id */
+            product_id: number;
+            /** Product Name */
+            product_name: string;
+            /** Keller Bestand */
+            keller_bestand: number;
+            /** Unit */
+            unit: string;
+            /** Entnahmen */
+            entnahmen: number;
+        };
+        /**
+         * VorratstageOut
+         * @description Wie lange der Kellerbestand reicht (Z1, Entscheid C, `app/services/vorratstage.py`).
+         */
+        VorratstageOut: {
+            /** Tage Analysiert */
+            tage_analysiert: number;
+            kleinster: components["schemas"]["VorratstageArtikel"] | null;
+            /** Je Artikel */
+            je_artikel: components["schemas"]["VorratstageArtikel"][];
+            /** Ohne Verlauf */
+            ohne_verlauf: components["schemas"]["VorratstageOhneVerlauf"][];
         };
         /** VorschlagOut */
         VorschlagOut: {
@@ -4571,6 +4651,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TurnoverResult"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vorratstage_api_stats_vorratstage_get: {
+        parameters: {
+            query?: {
+                tage?: number;
+                bereich?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VorratstageOut"];
                 };
             };
             /** @description Validation Error */

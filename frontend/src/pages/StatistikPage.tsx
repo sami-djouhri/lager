@@ -6,6 +6,7 @@ import StatBar from '../components/StatBar';
 import ExpiryBadge from '../components/ExpiryBadge';
 import CategoryAnalytics from '../components/CategoryAnalytics';
 import PreisAuswertung from '../components/PreisAuswertung';
+import Vorratstage from '../components/Vorratstage';
 import { fristName, useBereich } from '../bereich/kontext';
 import Kopf from '../bereich/Kopf';
 import LoadError from '../components/LoadError';
@@ -74,6 +75,7 @@ export default function StatistikPage() {
   return (
     <div className="page">
       <Kopf titel="Statistik" />
+      {bereich?.bauart === 'vorrat' && <Vorratstage bereich={schluessel} />}
 
       <div className="tabs">
         <button
